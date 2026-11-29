@@ -3,12 +3,15 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Servlet.java to edit this template
  */
 
+
 package servlets;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import dao.pagoDAO;
+import dao.pedidoDAO;
 import modelo.pago;
+import modelo.pedido;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -24,6 +27,8 @@ import java.util.Map;
 public class PagoServlet extends HttpServlet {
 
     private final pagoDAO dao = new pagoDAO();
+    private final pedidoDAO pedidoDao = new pedidoDAO();
+
     private final ObjectMapper mapper = new ObjectMapper()
             .registerModule(new JavaTimeModule());
 
@@ -33,7 +38,10 @@ public class PagoServlet extends HttpServlet {
 
     private int obtenerId(HttpServletRequest request) {
         String id = request.getParameter("id");
-        if (id == null || id.isEmpty()) return -1;
+
+        if (id == null || id.isEmpty()) {
+            return -1;
+        }
 
         try {
             return Integer.parseInt(id);
@@ -42,15 +50,67 @@ public class PagoServlet extends HttpServlet {
         }
     }
 
-    // GET: consultar todos los pagos o buscar uno por ID
+    // Validar las reglas de negocio del pago.
+    // idPagoExcluir permite actualizar un pago sin detectarlo como duplicado.
+    private String validarPago(pago p, int idPagoExcluir) {
+
+        if (p.getId_pedido() <= 0) {
+            return "Debes proporcionar un ID de pedido válido.";
+        }
+
+        if (p.getFecha_pago() == null) {
+            return "La fecha de pago es obligatoria.";
+        }
+
+        if (p.getMonto() == null || p.getMonto().signum() <= 0) {
+            return "El monto debe ser mayor que cero.";
+        }
+
+        if (p.getTipo() == null || p.getTipo().trim().isEmpty()) {
+            return "El tipo de pago es obligatorio.";
+        }
+
+        // Comprobar que el pedido exista.
+        pedido pedidoEncontrado = pedidoDao.buscarPorId(p.getId_pedido());
+
+        if (pedidoEncontrado == null) {
+            return "El pedido indicado no existe.";
+        }
+
+        if (pedidoEncontrado.getTotal() == null) {
+            return "El pedido no tiene un total válido.";
+        }
+
+        // El pago debe cubrir el total completo.
+        if (p.getMonto().compareTo(pedidoEncontrado.getTotal()) != 0) {
+            return "El monto del pago debe ser igual al total del pedido: "
+                    + pedidoEncontrado.getTotal();
+        }
+
+        // Comprobar que no exista otro pago para el mismo pedido.
+        List<pago> pagos = dao.listar();
+
+        for (pago existente : pagos) {
+            if (existente.getId_pedido() == p.getId_pedido()
+                    && existente.getId_pago() != idPagoExcluir) {
+                return "Este pedido ya tiene un pago registrado.";
+            }
+        }
+
+        return null;
+    }
+
+    // GET: consultar todos los pagos o buscar uno por ID.
     @Override
-    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+    protected void doGet(HttpServletRequest request,
+            HttpServletResponse response)
             throws ServletException, IOException {
 
         configurarRespuesta(response);
         int id = obtenerId(request);
 
         if (request.getParameter("id") != null) {
+
             if (id <= 0) {
                 response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
                 mapper.writeValue(response.getWriter(),
@@ -67,38 +127,44 @@ public class PagoServlet extends HttpServlet {
                 mapper.writeValue(response.getWriter(),
                         Map.of("mensaje", "Pago no encontrado."));
             }
+
         } else {
             List<pago> pagos = dao.listar();
             mapper.writeValue(response.getWriter(), pagos);
         }
     }
 
-    // POST: registrar un pago
+    // POST: registrar un pago.
     @Override
-    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+    protected void doPost(HttpServletRequest request,
+            HttpServletResponse response)
             throws ServletException, IOException {
 
         configurarRespuesta(response);
 
         try {
             pago p = mapper.readValue(request.getInputStream(), pago.class);
+            
 
-            if (p.getFecha_pago() == null) {
+            String error = validarPago(p, 0);
+
+            if (error != null) {
                 response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
                 mapper.writeValue(response.getWriter(),
-                        Map.of("mensaje", "La fecha de pago es obligatoria."));
+                        Map.of("mensaje", error));
                 return;
             }
 
             if (dao.insertar(p)) {
                 response.setStatus(HttpServletResponse.SC_CREATED);
                 mapper.writeValue(response.getWriter(),
-                        Map.of("mensaje", "Pago registrado correctamente."));
+                        Map.of("mensaje", "Pago registrado y confirmado correctamente."));
             } else {
                 response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
                 mapper.writeValue(response.getWriter(),
                         Map.of("mensaje", "No se pudo registrar el pago."));
             }
+
         } catch (Exception e) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             mapper.writeValue(response.getWriter(),
@@ -106,8 +172,9 @@ public class PagoServlet extends HttpServlet {
         }
     }
 
-    // PATCH: modificar solamente los datos enviados
-    protected void doPatch(HttpServletRequest request, HttpServletResponse response)
+    // PATCH: modificar solamente los datos enviados.
+    protected void doPatch(HttpServletRequest request,
+            HttpServletResponse response)
             throws ServletException, IOException {
 
         configurarRespuesta(response);
@@ -135,21 +202,24 @@ public class PagoServlet extends HttpServlet {
 
             actualizado.setId_pago(id);
 
-            if (actualizado.getFecha_pago() == null) {
+            String error = validarPago(actualizado, id);
+
+            if (error != null) {
                 response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
                 mapper.writeValue(response.getWriter(),
-                        Map.of("mensaje", "La fecha de pago es obligatoria."));
+                        Map.of("mensaje", error));
                 return;
             }
 
             if (dao.actualizar(actualizado)) {
                 mapper.writeValue(response.getWriter(),
-                        Map.of("mensaje", "Pago modificado parcialmente."));
+                        Map.of("mensaje", "Pago modificado correctamente."));
             } else {
                 response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
                 mapper.writeValue(response.getWriter(),
                         Map.of("mensaje", "No se pudo modificar el pago."));
             }
+
         } catch (Exception e) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             mapper.writeValue(response.getWriter(),
@@ -157,9 +227,10 @@ public class PagoServlet extends HttpServlet {
         }
     }
 
-    // PUT: reemplazar los datos del pago
+    // PUT: reemplazar los datos del pago.
     @Override
-    protected void doPut(HttpServletRequest request, HttpServletResponse response)
+    protected void doPut(HttpServletRequest request,
+            HttpServletResponse response)
             throws ServletException, IOException {
 
         configurarRespuesta(response);
@@ -185,10 +256,12 @@ public class PagoServlet extends HttpServlet {
             pago p = mapper.readValue(request.getInputStream(), pago.class);
             p.setId_pago(id);
 
-            if (p.getFecha_pago() == null) {
+            String error = validarPago(p, id);
+
+            if (error != null) {
                 response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
                 mapper.writeValue(response.getWriter(),
-                        Map.of("mensaje", "La fecha de pago es obligatoria."));
+                        Map.of("mensaje", error));
                 return;
             }
 
@@ -200,6 +273,7 @@ public class PagoServlet extends HttpServlet {
                 mapper.writeValue(response.getWriter(),
                         Map.of("mensaje", "No se pudo actualizar el pago."));
             }
+
         } catch (Exception e) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             mapper.writeValue(response.getWriter(),
@@ -207,9 +281,10 @@ public class PagoServlet extends HttpServlet {
         }
     }
 
-    // DELETE: eliminar un pago
+    // DELETE: eliminar un pago.
     @Override
-    protected void doDelete(HttpServletRequest request, HttpServletResponse response)
+    protected void doDelete(HttpServletRequest request,
+            HttpServletResponse response)
             throws ServletException, IOException {
 
         configurarRespuesta(response);
@@ -232,9 +307,10 @@ public class PagoServlet extends HttpServlet {
         }
     }
 
-    // Habilitar PATCH
+    // Habilitar PATCH.
     @Override
-    protected void service(HttpServletRequest request, HttpServletResponse response)
+    protected void service(HttpServletRequest request,
+            HttpServletResponse response)
             throws ServletException, IOException {
 
         if ("PATCH".equalsIgnoreCase(request.getMethod())) {
@@ -244,3 +320,4 @@ public class PagoServlet extends HttpServlet {
         }
     }
 }
+

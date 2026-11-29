@@ -13,8 +13,7 @@ import java.sql.SQLException;
 
 public class conexion {
 
-    // Cambiar a true para utilizar Render.
-    // Cambiar a false para utilizar PostgreSQL local.
+    
     private static final boolean USAR_RENDER = true;
 
     // Conexion local
