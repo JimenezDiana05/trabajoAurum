@@ -145,8 +145,13 @@ public class PagoServlet extends HttpServlet {
         try {
             pago p = mapper.readValue(request.getInputStream(), pago.class);
             
+            System.out.println("PASO 1: POST recibido");
+            
 
             String error = validarPago(p, 0);
+            
+            
+System.out.println("PASO 2: Validación terminada");
 
             if (error != null) {
                 response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
@@ -154,6 +159,8 @@ public class PagoServlet extends HttpServlet {
                         Map.of("mensaje", error));
                 return;
             }
+            
+            System.out.println("PASO 3: Intentando insertar pago");
 
             if (dao.insertar(p)) {
                 response.setStatus(HttpServletResponse.SC_CREATED);
