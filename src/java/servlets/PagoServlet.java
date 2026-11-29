@@ -173,10 +173,14 @@ System.out.println("PASO 2: Validación terminada");
             }
 
         } catch (Exception e) {
-            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            mapper.writeValue(response.getWriter(),
-                    Map.of("mensaje", "Los datos enviados no tienen un formato válido."));
-        }
+    e.printStackTrace();
+
+    System.out.println("ERROR EN POST PAGO: " + e.getMessage());
+
+    response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+    mapper.writeValue(response.getWriter(),
+            Map.of("mensaje", "Error al registrar el pago: " + e.getMessage()));
+}
     }
 
     // PATCH: modificar solamente los datos enviados.
