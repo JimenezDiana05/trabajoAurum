@@ -13,11 +13,23 @@ public class conexion {
 
         HikariConfig config = new HikariConfig();
 
-        config.setJdbcUrl(System.getenv("DB_URL"));
-        config.setUsername(System.getenv("jdbc:postgresql://dpg-dc2vs6t9el5s73d0v9r0-a.oregon-postgres.render.com:5432/pwjoyeriaaurum?sslmode=require"));
-        config.setPassword(System.getenv("5002arbol.play"));
+        // Aquí SOLO van los nombres de las variables, NO los datos reales
+        String url = System.getenv("DB_URL");
+        String usuario = System.getenv("DB_USER");
+        String password = System.getenv("DB_PASSWORD");
+
+        if (url == null || usuario == null || password == null) {
+            throw new IllegalStateException(
+                "Faltan las variables de entorno DB_URL, DB_USER o DB_PASSWORD"
+            );
+        }
+
+        config.setJdbcUrl(url);
+        config.setUsername(usuario);
+        config.setPassword(password);
 
         config.setDriverClassName("org.postgresql.Driver");
+
         config.setMaximumPoolSize(10);
         config.setMinimumIdle(2);
         config.setConnectionTimeout(30000);
@@ -30,19 +42,24 @@ public class conexion {
 
         try {
             Connection conexion = DATA_SOURCE.getConnection();
-
             System.out.println("Conexion exitosa mediante HikariCP");
-
             return conexion;
 
         } catch (SQLException e) {
-
             System.out.println("Error al conectar con PostgreSQL");
             System.out.println("DETALLE: " + e.getMessage());
-
             e.printStackTrace();
-
             return null;
+        }
+    }
+
+    public static void main(String[] args) {
+        try (Connection conn = conectar()) {
+            if (conn != null) {
+                System.out.println("¡Prueba superada! Conectado a Render.");
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
         }
     }
 }
