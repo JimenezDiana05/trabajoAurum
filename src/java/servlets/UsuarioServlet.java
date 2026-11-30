@@ -1,15 +1,13 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Servlet.java to edit this template
- */
-
 
 package servlets;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.fasterxml.jackson.core.type.TypeReference;
+
 import dao.usuarioDAO;
 import modelo.usuario;
+import modelo.cliente;
 import Componentes.Password;
 
 import jakarta.servlet.ServletException;
@@ -30,6 +28,24 @@ public class UsuarioServlet extends HttpServlet {
     private final ObjectMapper mapper = new ObjectMapper()
             .registerModule(new JavaTimeModule());
 
+    // Configuración CORS para Angular en Cloudflare Pages.
+    private void configurarCORS(HttpServletRequest request,
+            HttpServletResponse response) {
+
+        String origen = request.getHeader("Origin");
+
+        if ("https://trabajoaurum.pages.dev".equals(origen)) {
+            response.setHeader("Access-Control-Allow-Origin", origen);
+        }
+
+        response.setHeader("Vary", "Origin");
+        response.setHeader("Access-Control-Allow-Methods",
+                "GET, POST, PUT, PATCH, DELETE, OPTIONS");
+        response.setHeader("Access-Control-Allow-Headers",
+                "Content-Type, Authorization");
+        response.setHeader("Access-Control-Max-Age", "86400");
+    }
+
     private void configurarRespuesta(HttpServletResponse response) {
         response.setContentType("application/json;charset=UTF-8");
     }
@@ -48,11 +64,20 @@ public class UsuarioServlet extends HttpServlet {
         }
     }
 
-    
     private void ocultarContrasena(usuario u) {
         if (u != null) {
             u.setContrasena(null);
         }
+    }
+
+    // OPTIONS: responder solicitudes previas de CORS.
+    @Override
+    protected void doOptions(HttpServletRequest request,
+            HttpServletResponse response)
+            throws ServletException, IOException {
+
+        configurarCORS(request, response);
+        response.setStatus(HttpServletResponse.SC_NO_CONTENT);
     }
 
     // GET: consultar usuarios o buscar por ID.
@@ -61,6 +86,7 @@ public class UsuarioServlet extends HttpServlet {
             HttpServletResponse response)
             throws ServletException, IOException {
 
+        configurarCORS(request, response);
         configurarRespuesta(response);
 
         int id = obtenerId(request);
@@ -88,52 +114,85 @@ public class UsuarioServlet extends HttpServlet {
         } else {
 
             List<usuario> usuarios = dao.listar();
-
             usuarios.forEach(this::ocultarContrasena);
-
             mapper.writeValue(response.getWriter(), usuarios);
         }
     }
 
-    // POST: registrar usuario con contraseña protegida.
+    // POST: registrar usuario y cliente.
     @Override
     protected void doPost(HttpServletRequest request,
             HttpServletResponse response)
             throws ServletException, IOException {
 
+        configurarCORS(request, response);
         configurarRespuesta(response);
 
         try {
-            usuario u = mapper.readValue(
-                    request.getInputStream(), usuario.class);
+            Map<String, String> datos = mapper.readValue(
+                    request.getInputStream(),
+                    new TypeReference<Map<String, String>>() {}
+            );
 
-            if (u.getFecha_creacion() == null
-                    || u.getContrasena() == null
-                    || u.getContrasena().isBlank()) {
+            String nombre = datos.get("firstName");
+            String apellido = datos.get("lastName");
+            String telefono = datos.get("phone");
+            String correo = datos.get("email");
+            String contrasena = datos.get("password");
+
+            if (nombre == null || nombre.isBlank()
+                    || apellido == null || apellido.isBlank()
+                    || telefono == null || telefono.isBlank()
+                    || correo == null || correo.isBlank()
+                    || contrasena == null || contrasena.isBlank()) {
 
                 response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
                 mapper.writeValue(response.getWriter(),
                         Map.of("mensaje",
-                                "La fecha y la contraseña son obligatorias."));
+                                "Todos los campos son obligatorios."));
                 return;
             }
 
-            u.setContrasena(Password.encriptar(u.getContrasena()));
+            if (dao.buscarPorCorreo(correo) != null) {
+                response.setStatus(HttpServletResponse.SC_CONFLICT);
+                mapper.writeValue(response.getWriter(),
+                        Map.of("mensaje",
+                                "Este correo ya tiene una cuenta."));
+                return;
+            }
 
-            if (dao.insertar(u)) {
+            cliente c = new cliente();
+            c.setNombre(nombre.trim());
+            c.setApellido_paterno(apellido.trim());
+            c.setApellido_materno("");
+            c.setTelefono(telefono.trim());
+            c.setCorreo(correo.trim());
+
+            usuario u = new usuario();
+            u.setFecha_creacion(java.time.LocalDateTime.now());
+            u.setContrasena(Password.encriptar(contrasena));
+            u.setId_rol(2);
+            u.setEstado("Activo");
+
+            if (dao.registrarClienteYUsuario(c, u)) {
+
                 response.setStatus(HttpServletResponse.SC_CREATED);
                 mapper.writeValue(response.getWriter(),
                         Map.of("mensaje",
-                                "Usuario registrado correctamente."));
+                                "¡Tu cuenta se creó correctamente!"));
+
             } else {
+
                 response.setStatus(
                         HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
                 mapper.writeValue(response.getWriter(),
                         Map.of("mensaje",
-                                "No se pudo registrar el usuario."));
+                                "No se pudo crear tu cuenta. Inténtalo nuevamente."));
             }
 
         } catch (Exception e) {
+
+            e.printStackTrace();
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             mapper.writeValue(response.getWriter(),
                     Map.of("mensaje",
@@ -146,6 +205,7 @@ public class UsuarioServlet extends HttpServlet {
             HttpServletResponse response)
             throws ServletException, IOException {
 
+        configurarCORS(request, response);
         configurarRespuesta(response);
 
         int id = obtenerId(request);
@@ -181,6 +241,7 @@ public class UsuarioServlet extends HttpServlet {
             }
 
             if (actualizado.getContrasena() != null) {
+
                 if (actualizado.getContrasena().isBlank()) {
                     response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
                     mapper.writeValue(response.getWriter(),
@@ -206,6 +267,7 @@ public class UsuarioServlet extends HttpServlet {
             }
 
         } catch (Exception e) {
+            e.printStackTrace();
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             mapper.writeValue(response.getWriter(),
                     Map.of("mensaje",
@@ -219,6 +281,7 @@ public class UsuarioServlet extends HttpServlet {
             HttpServletResponse response)
             throws ServletException, IOException {
 
+        configurarCORS(request, response);
         configurarRespuesta(response);
 
         int id = obtenerId(request);
@@ -271,6 +334,7 @@ public class UsuarioServlet extends HttpServlet {
             }
 
         } catch (Exception e) {
+            e.printStackTrace();
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             mapper.writeValue(response.getWriter(),
                     Map.of("mensaje",
@@ -284,6 +348,7 @@ public class UsuarioServlet extends HttpServlet {
             HttpServletResponse response)
             throws ServletException, IOException {
 
+        configurarCORS(request, response);
         configurarRespuesta(response);
 
         int id = obtenerId(request);
@@ -297,7 +362,8 @@ public class UsuarioServlet extends HttpServlet {
 
         if (dao.eliminar(id)) {
             mapper.writeValue(response.getWriter(),
-                    Map.of("mensaje", "Usuario eliminado correctamente."));
+                    Map.of("mensaje",
+                            "Usuario eliminado correctamente."));
         } else {
             response.setStatus(HttpServletResponse.SC_NOT_FOUND);
             mapper.writeValue(response.getWriter(),
@@ -306,7 +372,7 @@ public class UsuarioServlet extends HttpServlet {
         }
     }
 
-    // Habilitar PATCH.
+    // Redirigir PATCH al método correspondiente.
     @Override
     protected void service(HttpServletRequest request,
             HttpServletResponse response)
@@ -319,5 +385,3 @@ public class UsuarioServlet extends HttpServlet {
         }
     }
 }
-
-
