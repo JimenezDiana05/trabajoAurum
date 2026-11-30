@@ -2,11 +2,13 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Servlet.java to edit this template
  */
+
 package servlets;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dao.direccionDAO;
 import modelo.direccion;
+import validaciones.ValidarDatos;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -39,7 +41,45 @@ public class DireccionServlet extends HttpServlet {
         }
     }
 
-    // GET: consultar todas las direcciones o buscar una por ID
+    // Validar los datos de la dirección
+    private String validarDireccion(direccion d) {
+
+        if (d.getId_cliente() <= 0) {
+            return "Debes proporcionar un ID de cliente válido.";
+        }
+
+        if (ValidarDatos.campoVacio(d.getCalle())) {
+            return "La calle es obligatoria.";
+        }
+
+        if (ValidarDatos.campoVacio(d.getNumero())) {
+            return "El número exterior es obligatorio.";
+        }
+
+        if (ValidarDatos.campoVacio(d.getColonia())) {
+            return "La colonia es obligatoria.";
+        }
+
+        if (ValidarDatos.campoVacio(d.getCp())) {
+            return "El código postal es obligatorio.";
+        }
+
+        if (!ValidarDatos.validarCodigoPostal(d.getCp())) {
+            return "El código postal debe contener exactamente 5 dígitos.";
+        }
+
+        if (ValidarDatos.campoVacio(d.getCiudad())) {
+            return "La ciudad es obligatoria.";
+        }
+
+        if (ValidarDatos.campoVacio(d.getEstado())) {
+            return "El estado es obligatorio.";
+        }
+
+        return null;
+    }
+
+    // GET: consultar direcciones
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
@@ -70,7 +110,7 @@ public class DireccionServlet extends HttpServlet {
         }
     }
 
-    // POST: registrar una dirección
+    // POST: registrar dirección
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
@@ -79,6 +119,14 @@ public class DireccionServlet extends HttpServlet {
 
         try {
             direccion d = mapper.readValue(request.getInputStream(), direccion.class);
+
+            String error = validarDireccion(d);
+
+            if (error != null) {
+                response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                mapper.writeValue(response.getWriter(), Map.of("mensaje", error));
+                return;
+            }
 
             if (dao.insertar(d)) {
                 response.setStatus(HttpServletResponse.SC_CREATED);
@@ -96,7 +144,7 @@ public class DireccionServlet extends HttpServlet {
         }
     }
 
-    // PATCH: modificar solamente los datos enviados
+    // PATCH: modificar dirección parcialmente
     protected void doPatch(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
 
@@ -125,6 +173,14 @@ public class DireccionServlet extends HttpServlet {
 
             actualizado.setId_direccion(id);
 
+            String error = validarDireccion(actualizado);
+
+            if (error != null) {
+                response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                mapper.writeValue(response.getWriter(), Map.of("mensaje", error));
+                return;
+            }
+
             if (dao.actualizar(actualizado)) {
                 mapper.writeValue(response.getWriter(),
                         Map.of("mensaje", "Dirección modificada parcialmente."));
@@ -140,7 +196,7 @@ public class DireccionServlet extends HttpServlet {
         }
     }
 
-    // PUT: reemplazar los datos de la dirección
+    // PUT: reemplazar dirección
     @Override
     protected void doPut(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
@@ -168,6 +224,14 @@ public class DireccionServlet extends HttpServlet {
             direccion d = mapper.readValue(request.getInputStream(), direccion.class);
             d.setId_direccion(id);
 
+            String error = validarDireccion(d);
+
+            if (error != null) {
+                response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                mapper.writeValue(response.getWriter(), Map.of("mensaje", error));
+                return;
+            }
+
             if (dao.actualizar(d)) {
                 mapper.writeValue(response.getWriter(),
                         Map.of("mensaje", "Dirección actualizada correctamente."));
@@ -183,7 +247,7 @@ public class DireccionServlet extends HttpServlet {
         }
     }
 
-    // DELETE: eliminar una dirección
+    // DELETE: eliminar dirección
     @Override
     protected void doDelete(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
@@ -220,4 +284,5 @@ public class DireccionServlet extends HttpServlet {
         }
     }
 }
+
 

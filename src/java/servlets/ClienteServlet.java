@@ -2,12 +2,13 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Servlet.java to edit this template
  */
-package servlets;
 
+package servlets;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dao.clienteDAO;
 import modelo.cliente;
+import validaciones.ValidarDatos;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -25,12 +26,10 @@ public class ClienteServlet extends HttpServlet {
     private final clienteDAO dao = new clienteDAO();
     private final ObjectMapper mapper = new ObjectMapper();
 
-    // Configurar las respuestas como JSON
     private void configurarRespuesta(HttpServletResponse response) {
         response.setContentType("application/json;charset=UTF-8");
     }
 
-    // Obtener el ID enviado en la URL
     private int obtenerId(HttpServletRequest request) {
         String id = request.getParameter("id");
 
@@ -45,7 +44,41 @@ public class ClienteServlet extends HttpServlet {
         }
     }
 
-    // GET: consultar todos los clientes o buscar uno por ID
+    // Validar los datos del cliente
+    private String validarCliente(cliente c) {
+
+        if (ValidarDatos.campoVacio(c.getNombre())
+                || ValidarDatos.campoVacio(c.getApellido_paterno())) {
+            return "El nombre y el apellido paterno son obligatorios.";
+        }
+
+        if (!ValidarDatos.validarNombre(c.getNombre())) {
+            return "El nombre solamente debe contener letras y espacios.";
+        }
+
+        if (!ValidarDatos.validarNombre(c.getApellido_paterno())) {
+            return "El apellido paterno solamente debe contener letras y espacios.";
+        }
+
+        if (!ValidarDatos.campoVacio(c.getApellido_materno())
+                && !ValidarDatos.validarNombre(c.getApellido_materno())) {
+            return "El apellido materno solamente debe contener letras y espacios.";
+        }
+
+        if (!ValidarDatos.campoVacio(c.getTelefono())
+                && !ValidarDatos.validarTelefono(c.getTelefono())) {
+            return "El teléfono debe contener exactamente 10 dígitos.";
+        }
+
+        if (!ValidarDatos.campoVacio(c.getCorreo())
+                && !ValidarDatos.validarCorreo(c.getCorreo())) {
+            return "El correo electrónico no tiene un formato válido.";
+        }
+
+        return null;
+    }
+
+    // GET: consultar clientes
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
@@ -79,7 +112,7 @@ public class ClienteServlet extends HttpServlet {
         }
     }
 
-    // POST: registrar un cliente nuevo
+    // POST: registrar cliente
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
@@ -89,13 +122,12 @@ public class ClienteServlet extends HttpServlet {
         try {
             cliente c = mapper.readValue(request.getInputStream(), cliente.class);
 
-            if (c.getNombre() == null || c.getNombre().isBlank()
-                    || c.getApellido_paterno() == null
-                    || c.getApellido_paterno().isBlank()) {
+            String error = validarCliente(c);
 
+            if (error != null) {
                 response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
                 mapper.writeValue(response.getWriter(),
-                        Map.of("mensaje", "El nombre y el apellido paterno son obligatorios."));
+                        Map.of("mensaje", error));
                 return;
             }
 
@@ -147,6 +179,15 @@ public class ClienteServlet extends HttpServlet {
 
             actualizado.setId_cliente(id);
 
+            String error = validarCliente(actualizado);
+
+            if (error != null) {
+                response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                mapper.writeValue(response.getWriter(),
+                        Map.of("mensaje", error));
+                return;
+            }
+
             if (dao.actualizar(actualizado)) {
                 mapper.writeValue(response.getWriter(),
                         Map.of("mensaje", "Cliente modificado parcialmente."));
@@ -192,13 +233,12 @@ public class ClienteServlet extends HttpServlet {
             cliente c = mapper.readValue(request.getInputStream(), cliente.class);
             c.setId_cliente(id);
 
-            if (c.getNombre() == null || c.getNombre().isBlank()
-                    || c.getApellido_paterno() == null
-                    || c.getApellido_paterno().isBlank()) {
+            String error = validarCliente(c);
 
+            if (error != null) {
                 response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
                 mapper.writeValue(response.getWriter(),
-                        Map.of("mensaje", "El nombre y el apellido paterno son obligatorios."));
+                        Map.of("mensaje", error));
                 return;
             }
 
@@ -218,7 +258,7 @@ public class ClienteServlet extends HttpServlet {
         }
     }
 
-    // DELETE: eliminar un cliente
+    // DELETE: eliminar cliente
     @Override
     protected void doDelete(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
@@ -244,7 +284,7 @@ public class ClienteServlet extends HttpServlet {
         }
     }
 
-    // Habilitar el método HTTP PATCH en HttpServlet
+    // Habilitar PATCH
     @Override
     protected void service(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {

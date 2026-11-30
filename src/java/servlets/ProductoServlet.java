@@ -3,11 +3,13 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Servlet.java to edit this template
  */
 
+
 package servlets;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dao.productoDAO;
 import modelo.producto;
+import validaciones.ValidarDatos;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -16,6 +18,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -40,7 +43,40 @@ public class ProductoServlet extends HttpServlet {
         }
     }
 
-    // GET: consultar todos los productos o buscar uno por ID
+    // Validar los datos del producto
+    private String validarProducto(producto p) {
+
+        if (ValidarDatos.campoVacio(p.getNombre())) {
+            return "El nombre del producto es obligatorio.";
+        }
+
+        if (p.getId_categoria() <= 0) {
+            return "Debes proporcionar una categoría válida.";
+        }
+
+        if (p.getPrecio() == null ||
+                p.getPrecio().compareTo(BigDecimal.ZERO) <= 0) {
+            return "El precio debe ser mayor que cero.";
+        }
+
+        if (p.getPeso() != null &&
+                p.getPeso().compareTo(BigDecimal.ZERO) <= 0) {
+            return "El peso debe ser mayor que cero.";
+        }
+
+        if (p.getKilates() != null &&
+                p.getKilates().compareTo(BigDecimal.ZERO) < 0) {
+            return "Los kilates no pueden ser negativos.";
+        }
+
+        if (p.getStock() < 0) {
+            return "Las existencias no pueden ser negativas.";
+        }
+
+        return null;
+    }
+
+    // GET: consultar productos
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
@@ -71,7 +107,7 @@ public class ProductoServlet extends HttpServlet {
         }
     }
 
-    // POST: registrar un producto
+    // POST: registrar producto
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
@@ -80,6 +116,15 @@ public class ProductoServlet extends HttpServlet {
 
         try {
             producto p = mapper.readValue(request.getInputStream(), producto.class);
+
+            String error = validarProducto(p);
+
+            if (error != null) {
+                response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                mapper.writeValue(response.getWriter(),
+                        Map.of("mensaje", error));
+                return;
+            }
 
             if (dao.insertar(p)) {
                 response.setStatus(HttpServletResponse.SC_CREATED);
@@ -90,6 +135,7 @@ public class ProductoServlet extends HttpServlet {
                 mapper.writeValue(response.getWriter(),
                         Map.of("mensaje", "No se pudo registrar el producto."));
             }
+
         } catch (Exception e) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             mapper.writeValue(response.getWriter(),
@@ -126,6 +172,15 @@ public class ProductoServlet extends HttpServlet {
 
             actualizado.setId_producto(id);
 
+            String error = validarProducto(actualizado);
+
+            if (error != null) {
+                response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                mapper.writeValue(response.getWriter(),
+                        Map.of("mensaje", error));
+                return;
+            }
+
             if (dao.actualizar(actualizado)) {
                 mapper.writeValue(response.getWriter(),
                         Map.of("mensaje", "Producto modificado parcialmente."));
@@ -134,6 +189,7 @@ public class ProductoServlet extends HttpServlet {
                 mapper.writeValue(response.getWriter(),
                         Map.of("mensaje", "No se pudo modificar el producto."));
             }
+
         } catch (Exception e) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             mapper.writeValue(response.getWriter(),
@@ -169,6 +225,15 @@ public class ProductoServlet extends HttpServlet {
             producto p = mapper.readValue(request.getInputStream(), producto.class);
             p.setId_producto(id);
 
+            String error = validarProducto(p);
+
+            if (error != null) {
+                response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                mapper.writeValue(response.getWriter(),
+                        Map.of("mensaje", error));
+                return;
+            }
+
             if (dao.actualizar(p)) {
                 mapper.writeValue(response.getWriter(),
                         Map.of("mensaje", "Producto actualizado correctamente."));
@@ -177,6 +242,7 @@ public class ProductoServlet extends HttpServlet {
                 mapper.writeValue(response.getWriter(),
                         Map.of("mensaje", "No se pudo actualizar el producto."));
             }
+
         } catch (Exception e) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             mapper.writeValue(response.getWriter(),
@@ -184,7 +250,7 @@ public class ProductoServlet extends HttpServlet {
         }
     }
 
-    // DELETE: eliminar un producto
+    // DELETE: eliminar producto
     @Override
     protected void doDelete(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
@@ -221,3 +287,4 @@ public class ProductoServlet extends HttpServlet {
         }
     }
 }
+

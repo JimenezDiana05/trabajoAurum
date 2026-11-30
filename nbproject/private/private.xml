@@ -3,12 +3,22 @@
     <editor-bookmarks xmlns="http://www.netbeans.org/ns/editor-bookmarks/2" lastBookmarkId="0"/>
     <open-files xmlns="http://www.netbeans.org/ns/projectui-open-files/2">
         <group>
-            <file>file:/C:/Users/jimen/OneDrive/Documents/NetBeansProjects/trabajo/src/java/conexion/conexion.java</file>
-            <file>file:/C:/Users/jimen/OneDrive/Documents/NetBeansProjects/trabajo/src/java/Componentes/Password.java</file>
-            <file>file:/C:/Users/jimen/OneDrive/Documents/NetBeansProjects/trabajo/src/java/dao/usuarioDAO.java</file>
+            <file>file:/C:/Users/jimen/OneDrive/Documents/NetBeansProjects/trabajo/Dockerfile</file>
+            <file>file:/C:/Users/jimen/OneDrive/Documents/NetBeansProjects/trabajo/src/java/servlets/CategoriaServlet.java</file>
+            <file>file:/C:/Users/jimen/OneDrive/Documents/NetBeansProjects/trabajo/src/java/modelo/pago.java</file>
+            <file>file:/C:/Users/jimen/OneDrive/Documents/NetBeansProjects/trabajo/src/java/Componentes/Encriptacion.java</file>
             <file>file:/C:/Users/jimen/OneDrive/Documents/NetBeansProjects/trabajo/src/java/servlets/UsuarioServlet.java</file>
-            <file>file:/C:/Users/jimen/OneDrive/Documents/NetBeansProjects/trabajo/src/java/servlets/LoginServlet.java</file>
-            <file>file:/C:/Users/jimen/OneDrive/Documents/NetBeansProjects/trabajo/src/java/servlets/LogoutServlet.java</file>
+            <file>file:/C:/Users/jimen/OneDrive/Documents/NetBeansProjects/trabajo/src/java/servlets/DireccionServlet.java</file>
+            <file>file:/C:/Users/jimen/OneDrive/Documents/NetBeansProjects/trabajo/src/java/servlets/EnvioServlet.java</file>
+            <file>file:/C:/Users/jimen/OneDrive/Documents/NetBeansProjects/trabajo/src/java/modelo/direccion.java</file>
+            <file>file:/C:/Users/jimen/OneDrive/Documents/NetBeansProjects/trabajo/src/java/modelo/envio.java</file>
+            <file>file:/C:/Users/jimen/OneDrive/Documents/NetBeansProjects/trabajo/src/java/modelo/pedido.java</file>
+            <file>file:/C:/Users/jimen/OneDrive/Documents/NetBeansProjects/trabajo/src/java/servlets/PedidoServlet.java</file>
+            <file>file:/C:/Users/jimen/OneDrive/Documents/NetBeansProjects/trabajo/src/java/dao/pedidoDAO.java</file>
+            <file>file:/C:/Users/jimen/OneDrive/Documents/NetBeansProjects/trabajo/src/java/conexion/conexion.java</file>
+            <file>file:/C:/Users/jimen/OneDrive/Documents/NetBeansProjects/trabajo/src/java/dao/envioDAO.java</file>
+            <file>file:/C:/Users/jimen/OneDrive/Documents/NetBeansProjects/trabajo/src/java/servlets/PagoServlet.java</file>
+            <file>file:/C:/Users/jimen/OneDrive/Documents/NetBeansProjects/trabajo/src/java/dao/pagoDAO.java</file>
             <file>file:/C:/Users/jimen/OneDrive/Documents/NetBeansProjects/trabajo/src/java/servlets/ClienteServlet.java</file>
         </group>
     </open-files>

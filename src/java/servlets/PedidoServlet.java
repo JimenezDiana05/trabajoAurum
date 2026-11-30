@@ -3,12 +3,14 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Servlet.java to edit this template
  */
 
+
 package servlets;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import dao.pedidoDAO;
 import modelo.pedido;
+import validaciones.ValidarDatos;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -17,6 +19,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -24,6 +27,7 @@ import java.util.Map;
 public class PedidoServlet extends HttpServlet {
 
     private final pedidoDAO dao = new pedidoDAO();
+
     private final ObjectMapper mapper = new ObjectMapper()
             .registerModule(new JavaTimeModule());
 
@@ -33,7 +37,10 @@ public class PedidoServlet extends HttpServlet {
 
     private int obtenerId(HttpServletRequest request) {
         String id = request.getParameter("id");
-        if (id == null || id.isEmpty()) return -1;
+
+        if (id == null || id.isEmpty()) {
+            return -1;
+        }
 
         try {
             return Integer.parseInt(id);
@@ -42,15 +49,41 @@ public class PedidoServlet extends HttpServlet {
         }
     }
 
-    // GET: consultar todos los pedidos o buscar uno por ID
+    // Validar los datos del pedido
+    private String validarPedido(pedido p) {
+
+        if (p.getId_cliente() <= 0) {
+            return "Debes proporcionar un ID de cliente válido.";
+        }
+
+        if (p.getId_direccion() <= 0) {
+            return "Debes proporcionar un ID de dirección válido.";
+        }
+
+        if (p.getFecha_pedido() == null) {
+            return "La fecha del pedido es obligatoria.";
+        }
+
+        if (p.getTotal() == null ||
+                p.getTotal().compareTo(BigDecimal.ZERO) <= 0) {
+            return "El total del pedido debe ser mayor que cero.";
+        }
+
+        return null;
+    }
+
+    // GET: consultar pedidos
     @Override
-    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+    protected void doGet(HttpServletRequest request,
+            HttpServletResponse response)
             throws ServletException, IOException {
 
         configurarRespuesta(response);
+
         int id = obtenerId(request);
 
         if (request.getParameter("id") != null) {
+
             if (id <= 0) {
                 response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
                 mapper.writeValue(response.getWriter(),
@@ -67,26 +100,31 @@ public class PedidoServlet extends HttpServlet {
                 mapper.writeValue(response.getWriter(),
                         Map.of("mensaje", "Pedido no encontrado."));
             }
+
         } else {
             List<pedido> pedidos = dao.listar();
             mapper.writeValue(response.getWriter(), pedidos);
         }
     }
 
-    // POST: registrar un pedido
+    // POST: registrar pedido
     @Override
-    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+    protected void doPost(HttpServletRequest request,
+            HttpServletResponse response)
             throws ServletException, IOException {
 
         configurarRespuesta(response);
 
         try {
-            pedido p = mapper.readValue(request.getInputStream(), pedido.class);
+            pedido p = mapper.readValue(
+                    request.getInputStream(), pedido.class);
 
-            if (p.getFecha_pedido() == null) {
+            String error = validarPedido(p);
+
+            if (error != null) {
                 response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
                 mapper.writeValue(response.getWriter(),
-                        Map.of("mensaje", "La fecha del pedido es obligatoria."));
+                        Map.of("mensaje", error));
                 return;
             }
 
@@ -99,6 +137,7 @@ public class PedidoServlet extends HttpServlet {
                 mapper.writeValue(response.getWriter(),
                         Map.of("mensaje", "No se pudo registrar el pedido."));
             }
+
         } catch (Exception e) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             mapper.writeValue(response.getWriter(),
@@ -106,11 +145,13 @@ public class PedidoServlet extends HttpServlet {
         }
     }
 
-    // PATCH: modificar solamente los datos enviados
-    protected void doPatch(HttpServletRequest request, HttpServletResponse response)
+    // PATCH: modificar parcialmente
+    protected void doPatch(HttpServletRequest request,
+            HttpServletResponse response)
             throws ServletException, IOException {
 
         configurarRespuesta(response);
+
         int id = obtenerId(request);
 
         if (id <= 0) {
@@ -135,10 +176,12 @@ public class PedidoServlet extends HttpServlet {
 
             actualizado.setId_pedido(id);
 
-            if (actualizado.getFecha_pedido() == null) {
+            String error = validarPedido(actualizado);
+
+            if (error != null) {
                 response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
                 mapper.writeValue(response.getWriter(),
-                        Map.of("mensaje", "La fecha del pedido es obligatoria."));
+                        Map.of("mensaje", error));
                 return;
             }
 
@@ -150,6 +193,7 @@ public class PedidoServlet extends HttpServlet {
                 mapper.writeValue(response.getWriter(),
                         Map.of("mensaje", "No se pudo modificar el pedido."));
             }
+
         } catch (Exception e) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             mapper.writeValue(response.getWriter(),
@@ -157,12 +201,14 @@ public class PedidoServlet extends HttpServlet {
         }
     }
 
-    // PUT: reemplazar los datos del pedido
+    // PUT: actualizar pedido
     @Override
-    protected void doPut(HttpServletRequest request, HttpServletResponse response)
+    protected void doPut(HttpServletRequest request,
+            HttpServletResponse response)
             throws ServletException, IOException {
 
         configurarRespuesta(response);
+
         int id = obtenerId(request);
 
         if (id <= 0) {
@@ -182,13 +228,17 @@ public class PedidoServlet extends HttpServlet {
                 return;
             }
 
-            pedido p = mapper.readValue(request.getInputStream(), pedido.class);
+            pedido p = mapper.readValue(
+                    request.getInputStream(), pedido.class);
+
             p.setId_pedido(id);
 
-            if (p.getFecha_pedido() == null) {
+            String error = validarPedido(p);
+
+            if (error != null) {
                 response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
                 mapper.writeValue(response.getWriter(),
-                        Map.of("mensaje", "La fecha del pedido es obligatoria."));
+                        Map.of("mensaje", error));
                 return;
             }
 
@@ -200,6 +250,7 @@ public class PedidoServlet extends HttpServlet {
                 mapper.writeValue(response.getWriter(),
                         Map.of("mensaje", "No se pudo actualizar el pedido."));
             }
+
         } catch (Exception e) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             mapper.writeValue(response.getWriter(),
@@ -207,12 +258,14 @@ public class PedidoServlet extends HttpServlet {
         }
     }
 
-    // DELETE: eliminar un pedido
+    // DELETE: eliminar pedido
     @Override
-    protected void doDelete(HttpServletRequest request, HttpServletResponse response)
+    protected void doDelete(HttpServletRequest request,
+            HttpServletResponse response)
             throws ServletException, IOException {
 
         configurarRespuesta(response);
+
         int id = obtenerId(request);
 
         if (id <= 0) {
@@ -234,7 +287,8 @@ public class PedidoServlet extends HttpServlet {
 
     // Habilitar PATCH
     @Override
-    protected void service(HttpServletRequest request, HttpServletResponse response)
+    protected void service(HttpServletRequest request,
+            HttpServletResponse response)
             throws ServletException, IOException {
 
         if ("PATCH".equalsIgnoreCase(request.getMethod())) {
@@ -244,4 +298,5 @@ public class PedidoServlet extends HttpServlet {
         }
     }
 }
+
 
