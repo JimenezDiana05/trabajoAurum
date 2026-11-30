@@ -1,0 +1,27 @@
+:root{--bg:#faf8f5;--side:#ede7dc;--sel:#e4dac8;--soft:#f3efe8;--gold:#a8803a;--ink:#2a2622;--mute:#8a7f72;--line:#e6dfd3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'DM Sans',sans-serif}
+.serif{font-family:'Cormorant Garamond',serif}
+.eyebrow{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
+.page{padding:56px 60px}
+.head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:32px}
+.head h1{font:400 72px/1 'Cormorant Garamond',serif;margin:8px 0 0}
+.head p{max-width:340px;text-align:right;color:var(--mute);font:italic 18px 'Cormorant Garamond',serif}
+.card{background:#fff;border:1px solid var(--line)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:32px}
+.stat{padding:28px;display:flex;gap:16px;align-items:center}
+.stat .ico{width:44px;height:44px;background:var(--soft);display:grid;place-items:center;color:var(--gold)}
+.stat b{font:500 26px 'JetBrains Mono',monospace;display:block;margin:4px 0}
+.stat small{color:var(--gold);font-size:11px}
+.btn{border:1px solid var(--line);background:#fff;padding:14px 22px;cursor:pointer;font:12px 'DM Sans';letter-spacing:.05em}
+.btn.gold{background:var(--gold);color:#fff;border-color:var(--gold)}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:var(--soft);text-align:left;padding:14px 16px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);font-weight:500}
+td{padding:22px 16px;border-top:1px solid var(--line)}
+.id{font-family:'JetBrains Mono',monospace;color:var(--gold);font-size:12px}
+.pill{border:1px solid var(--line);padding:6px 12px;font-size:12px}
+.tabs{display:flex;border:1px solid var(--line);background:#fff}
+.tabs button{flex:1;padding:24px;border:0;background:none;cursor:pointer;font:14px 'DM Sans';border-bottom:2px solid transparent}
+.tabs button.on{background:var(--soft);border-bottom-color:var(--gold)}
+.state{padding:40px;text-align:center;color:var(--mute)}

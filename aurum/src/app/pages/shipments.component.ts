@@ -1,0 +1,62 @@
+import { Component, inject, signal, computed } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { ApiService, Envio, EstadoEnvio } from '../core/api.service';
+
+@Component({
+  selector: 'app-shipments', standalone: true, imports: [DatePipe],
+  template: `
+  <div class="page">
+    <div class="head"><div><div class="eyebrow">Logística Aurum</div><h1>Estado de pedidos</h1></div>
+      <p>Da seguimiento a cada pieza desde nuestra colección hasta su destino.</p></div>
+    <div class="tabs">
+      <button [class.on]="tab()==='transito'" (click)="tab.set('transito')">En tránsito <i>{{transito().length}}</i></button>
+      <button [class.on]="tab()==='entregados'" (click)="tab.set('entregados')">Entregados <i>{{entregados().length}}</i></button></div>
+    @for (e of lista(); track e.idEnvio) {
+      <div class="card row">
+        <div class="side"><div class="circ">⛟</div><small class="id">{{e.idEnvio}}</small></div>
+        <div class="mid">
+          <span class="eyebrow">{{e.idPedido}} · {{e.paqueteria}}</span>
+          <h3 class="serif">{{e.producto}}</h3>
+          <small style="color:var(--mute)">{{e.ciudad}} · Guía {{e.guia}}</small>
+          <div class="steps">@for (s of pasos; track s.k; let i = $index) {
+            <div [class.done]="i <= idx(e.estado)"><span class="dot"></span><small>{{s.l}}</small></div>}</div>
+        </div>
+        <div class="right">
+          <span class="badge">{{label(e.estado)}}</span>
+          <div class="kv"><small>Fecha de envío</small><span>{{e.fechaEnvio | date:'d MMM y'}}</span></div>
+          <div class="kv"><small>ID dirección</small><span>{{e.idDireccion}}</span></div>
+          <button class="btn" (click)="verDetalles(e)">👁 Ver detalles</button></div>
+      </div>}
+    @if (!lista().length) { <div class="state">Sin pedidos en esta sección.</div> }
+  </div>`,
+  styles: [`
+    .tabs i{background:var(--sel);border-radius:50%;padding:3px 8px;font-size:11px;font-style:normal;margin-left:8px}
+    .row{display:grid;grid-template-columns:138px 1fr 270px;margin-top:16px}
+    .side{background:var(--soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+    .circ{width:62px;height:62px;border:1px solid var(--gold);border-radius:50%;display:grid;place-items:center;color:var(--gold);font-size:24px}
+    .mid{padding:40px 44px} .mid h3{font:400 32px 'Cormorant Garamond',serif;margin:6px 0}
+    .steps{display:flex;justify-content:space-between;margin-top:28px}
+    .steps div{flex:1;position:relative;font-size:9px;color:var(--mute);text-transform:uppercase}
+    .steps div:not(:last-child)::after{content:'';position:absolute;top:5px;left:14px;right:0;height:1px;background:var(--line)}
+    .steps div.done:not(:last-child)::after{background:var(--gold)}
+    .dot{display:block;width:10px;height:10px;border-radius:50%;border:1px solid var(--line);background:#fff;margin-bottom:8px;position:relative;z-index:1}
+    .done .dot{background:var(--gold);border-color:var(--gold)}
+    .right{border-left:1px solid var(--line);padding:32px;display:flex;flex-direction:column;gap:14px}
+    .badge{align-self:flex-start;background:var(--sel);padding:8px 14px;border-radius:20px;font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+    .kv{display:flex;justify-content:space-between;font-size:13px} .kv small{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
+    @media(max-width:900px){.row{grid-template-columns:1fr}.right{border-left:0}}
+  `]
+})
+export class ShipmentsComponent {
+  private api = inject(ApiService);
+  tab = signal<'transito'|'entregados'>('transito'); envios = signal<Envio[]>([]);
+  pasos: { k: EstadoEnvio; l: string }[] = [{ k: 'PEDIDO_CONFIRMADO', l: 'Pedido confirmado' }, { k: 'PROCESANDO', l: 'Procesando' },
+    { k: 'EN_TRANSITO', l: 'En tránsito' }, { k: 'EN_REPARTO', l: 'En reparto' }];
+  transito = computed(() => this.envios().filter(e => e.estado !== 'ENTREGADO'));
+  entregados = computed(() => this.envios().filter(e => e.estado === 'ENTREGADO'));
+  lista = computed(() => this.tab() === 'transito' ? this.transito() : this.entregados());
+  idx = (s: EstadoEnvio) => s === 'ENTREGADO' ? 3 : this.pasos.findIndex(p => p.k === s);
+  label = (s: EstadoEnvio) => s.replace('_', ' ').toLowerCase();
+  constructor() { this.api.envios().subscribe(d => this.envios.set(d)); }
+  verDetalles(e: Envio) { /* TODO: navegar a /envios/:id o abrir modal */ }
+}
