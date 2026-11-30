@@ -49,8 +49,8 @@ public class conexion {
         }
 
         config.setDriverClassName("org.postgresql.Driver");
-        config.setMaximumPoolSize(10);
-        config.setMinimumIdle(2);
+        config.setMaximumPoolSize(3);
+config.setMinimumIdle(1);
         config.setConnectionTimeout(30000);
         config.setPoolName("AurumPool");
 
