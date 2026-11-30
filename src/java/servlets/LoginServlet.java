@@ -7,7 +7,9 @@ package servlets;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import dao.rolDAO;
 import dao.usuarioDAO;
+import modelo.rol;
 import modelo.usuario;
 import Componentes.Password;
 
@@ -75,12 +77,22 @@ public class LoginServlet extends HttpServlet {
                 return;
             }
 
+            rol rolUsuario = new rolDAO().buscarPorId(u.getId_rol());
+            if (rolUsuario == null || rolUsuario.getTipo() == null
+                    || rolUsuario.getTipo().isBlank()) {
+                response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                mapper.writeValue(response.getWriter(),
+                        Map.of("mensaje", "No se pudo determinar el rol de la cuenta."));
+                return;
+            }
+
             // Crear sesión
             HttpSession sesion = request.getSession(true);
 
             sesion.setAttribute("id_usuario", u.getId_usuario());
             sesion.setAttribute("id_cliente", u.getId_cliente());
             sesion.setAttribute("id_rol", u.getId_rol());
+            sesion.setAttribute("tipo_rol", rolUsuario.getTipo());
 
             // Respuesta sin exponer la contraseña
             Map<String, Object> resultado = new HashMap<>();
@@ -88,6 +100,7 @@ public class LoginServlet extends HttpServlet {
             resultado.put("id_usuario", u.getId_usuario());
             resultado.put("id_cliente", u.getId_cliente());
             resultado.put("id_rol", u.getId_rol());
+            resultado.put("tipo_rol", rolUsuario.getTipo());
 
             response.setStatus(HttpServletResponse.SC_OK);
             mapper.writeValue(response.getWriter(), resultado);

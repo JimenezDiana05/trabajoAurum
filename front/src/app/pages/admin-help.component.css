@@ -1,0 +1,16 @@
+@import '../clientes/ayuda/ayuda.css';
+
+.admin-help-main { padding: 48px 5.3% 80px; }
+.admin-help-main .help-intro { margin-bottom: 42px; }
+.admin-help-main .help-intro > p:last-child { color: var(--mute); }
+.admin-help-main .faq-content { width: 100%; }
+.admin-help-main .faq-item { overflow: hidden; }
+.admin-help-main .faq-question { list-style: none; }
+.admin-help-main .faq-question::-webkit-details-marker { display: none; }
+.admin-help-main .faq-toggle::before { content: '+'; }
+.admin-help-main details[open] .faq-toggle::before { content: '−'; }
+.admin-help-main .faq-answer { margin-top: 0; }
+
+@media (max-width: 700px) {
+  .admin-help-main { padding: 32px 5% 50px; }
+}
