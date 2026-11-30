@@ -1,1 +1,1 @@
-export const environment = { apiUrl: 'http://localhost:8080/trabajoAurum/api' };
+export const environment = { apiUrl: 'https://trabajoaurum.didierperalta09.workers.dev/' };
