@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { NgForm } from '@angular/forms';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { ApiService, CategoriaApi, NuevoProducto, Producto } from '../core/api.service';
 import { InventoryComponent } from './inventory.component';
 
@@ -9,6 +9,8 @@ describe('InventoryComponent', () => {
   let fixture: ComponentFixture<InventoryComponent>;
   let componente: InventoryComponent;
   let productoGuardado: NuevoProducto | undefined;
+  let productosApi: Producto[];
+  let errorCrearProducto: unknown;
 
   const categorias: CategoriaApi[] = [
     { id_categoria: 1, nombre: 'Anillos', descripcion: '' },
@@ -19,16 +21,20 @@ describe('InventoryComponent', () => {
 
   beforeEach(async () => {
     productoGuardado = undefined;
+    productosApi = [];
+    errorCrearProducto = undefined;
     await TestBed.configureTestingModule({
       imports: [InventoryComponent],
       providers: [{
         provide: ApiService,
         useValue: {
           categorias: () => of(categorias),
-          productos: () => of([] as Producto[]),
+          productos: () => of(productosApi),
           crearProducto: (producto: NuevoProducto) => {
             productoGuardado = producto;
-            return of({ mensaje: 'Producto registrado correctamente.' });
+            return errorCrearProducto
+              ? throwError(() => errorCrearProducto)
+              : of({ mensaje: 'Producto registrado correctamente.' });
           }
         }
       }]
@@ -53,6 +59,16 @@ describe('InventoryComponent', () => {
       stock: 3,
       imagen: ''
     };
+    productosApi = [{
+      idProducto: '17',
+      nombre: 'Anillo de plata',
+      categoria: 'Anillos',
+      descripcion: 'Anillo de plata esterlina',
+      precio: 1250,
+      peso: 4.5,
+      material: 'Plata',
+      stock: 3
+    }];
     const expectedProduct = { ...componente.nuevoProducto };
     fixture.detectChanges();
     await fixture.whenStable();
@@ -64,7 +80,7 @@ describe('InventoryComponent', () => {
 
     expect(productoGuardado).toEqual(expectedProduct);
     expect(componente.mensaje()).toBe('Producto registrado correctamente.');
-    expect(componente.productos()).toEqual([]);
+    expect(componente.productos()).toEqual(productosApi);
   });
 
   it('offers the four catalog categories in the selector', () => {
@@ -181,5 +197,31 @@ describe('InventoryComponent', () => {
 
     expect(productoGuardado).toBeUndefined();
     expect(componente.mensaje()).toContain('número entero');
+  });
+
+  it('shows the server error when product creation fails', async () => {
+    errorCrearProducto = { error: { mensaje: 'La categoría no existe.' } };
+    componente.formularioVisible.set(true);
+    componente.nuevoProducto = {
+      id_categoria: 1,
+      nombre: 'Anillo de plata',
+      descripcion: 'Anillo de plata esterlina',
+      precio: 1250,
+      peso: 4.5,
+      material: 'Plata',
+      kilates: null,
+      stock: 3,
+      imagen: ''
+    };
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const form = fixture.debugElement.query(By.directive(NgForm)).injector.get(NgForm);
+    componente.guardar(form);
+    fixture.detectChanges();
+
+    expect(componente.mensaje()).toBe('La categoría no existe.');
+    expect(componente.mensajeEsError()).toBe(true);
+    expect(componente.guardando()).toBe(false);
   });
 });

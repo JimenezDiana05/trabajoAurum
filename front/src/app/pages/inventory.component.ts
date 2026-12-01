@@ -38,11 +38,11 @@ import {
           <div class="form-grid">
             <label>Nombre del producto
               <input name="nombre" #nombre="ngModel" [(ngModel)]="nuevoProducto.nombre" required
-                pattern="[^0-9]*[A-Za-zÁÉÍÓÚÜÑáéíóúüñ][^0-9]*" maxlength="120">
-              @if (nombre.touched && nombre.invalid) {
+                pattern="[^0-9]+" maxlength="120">
+              @if (nombre.touched && (nombre.invalid || !nuevoProducto.nombre.trim())) {
                 <small class="field-error" role="alert">
                   @if (nombre.hasError('required')) { El nombre es obligatorio. }
-                  @else { El nombre no puede contener números. }
+                  @else if (nombre.hasError('pattern')) { El nombre no puede contener números. }
                 </small>
               }
             </label>
@@ -239,6 +239,9 @@ export class InventoryComponent {
   }
 
   guardar(form: NgForm): void {
+    if (!this.nuevoProducto.nombre.trim()) {
+      form.controls['nombre']?.setErrors({ required: true });
+    }
     if (!this.nuevoProducto.material.trim()) {
       form.controls['material']?.setErrors({ required: true });
     }

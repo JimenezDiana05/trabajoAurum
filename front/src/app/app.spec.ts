@@ -1,24 +1,31 @@
+import { provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
-import { App } from './app';
+import { of } from 'rxjs';
+import { ApiService } from './core/api.service';
+import { AppComponent } from './app.component';
 
-describe('App', () => {
+describe('AppComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [App],
-    })
-      .compileComponents();
+      imports: [AppComponent],
+      providers: [
+        provideRouter([]),
+        {
+          provide: ApiService,
+          useValue: {
+            perfil: () => of({ nombre: 'Diana', apellido_paterno: 'Jiménez', apellido_materno: '' }),
+            perfilAdministrador: () => of({ nombre: 'Diana', apellido_paterno: 'Jiménez', apellido_materno: '' })
+          }
+        }
+      ]
+    }).compileComponents();
   });
 
-  it('should create the app', () => {
-    const fixture = TestBed.createComponent(App);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
-  });
-
-  it('should render title', async () => {
-    const fixture = TestBed.createComponent(App);
+  it('creates the application shell', async () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
     await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, aurum');
+
+    expect(fixture.componentInstance).toBeTruthy();
   });
 });

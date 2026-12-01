@@ -9,7 +9,7 @@ package servlets;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dao.productoDAO;
 import modelo.producto;
-import validaciones.ValidarDatos;
+import validaciones.ValidarProducto;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -18,7 +18,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -41,39 +40,6 @@ public class ProductoServlet extends HttpServlet {
         } catch (NumberFormatException e) {
             return -1;
         }
-    }
-
-    // Validar los datos del producto
-    private String validarProducto(producto p) {
-
-        if (ValidarDatos.campoVacio(p.getNombre())) {
-            return "El nombre del producto es obligatorio.";
-        }
-
-        if (p.getId_categoria() <= 0) {
-            return "Debes proporcionar una categoría válida.";
-        }
-
-        if (p.getPrecio() == null ||
-                p.getPrecio().compareTo(BigDecimal.ZERO) <= 0) {
-            return "El precio debe ser mayor que cero.";
-        }
-
-        if (p.getPeso() != null &&
-                p.getPeso().compareTo(BigDecimal.ZERO) <= 0) {
-            return "El peso debe ser mayor que cero.";
-        }
-
-        if (p.getKilates() != null &&
-                p.getKilates().compareTo(BigDecimal.ZERO) < 0) {
-            return "Los kilates no pueden ser negativos.";
-        }
-
-        if (p.getStock() < 0) {
-            return "Las existencias no pueden ser negativas.";
-        }
-
-        return null;
     }
 
     // GET: consultar productos
@@ -117,7 +83,7 @@ public class ProductoServlet extends HttpServlet {
         try {
             producto p = mapper.readValue(request.getInputStream(), producto.class);
 
-            String error = validarProducto(p);
+            String error = ValidarProducto.validar(p);
 
             if (error != null) {
                 response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
@@ -172,7 +138,7 @@ public class ProductoServlet extends HttpServlet {
 
             actualizado.setId_producto(id);
 
-            String error = validarProducto(actualizado);
+            String error = ValidarProducto.validar(actualizado);
 
             if (error != null) {
                 response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
@@ -225,7 +191,7 @@ public class ProductoServlet extends HttpServlet {
             producto p = mapper.readValue(request.getInputStream(), producto.class);
             p.setId_producto(id);
 
-            String error = validarProducto(p);
+            String error = ValidarProducto.validar(p);
 
             if (error != null) {
                 response.setStatus(HttpServletResponse.SC_BAD_REQUEST);

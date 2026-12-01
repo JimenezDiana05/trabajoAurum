@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { ApiService, DetalleVenta } from './api.service';
+import { ApiService, DetalleVenta, NuevoProducto } from './api.service';
 
 describe('ApiService', () => {
   let api: ApiService;
@@ -54,5 +54,26 @@ describe('ApiService', () => {
       precioTotal: 1250,
       tipoPago: 'Tarjeta'
     }]);
+  });
+
+  it('posts the product payload to the registered product endpoint', () => {
+    const product: NuevoProducto = {
+      id_categoria: 2,
+      nombre: 'Anillo de plata',
+      descripcion: 'Plata esterlina',
+      precio: 1250,
+      peso: 4.5,
+      material: 'Plata',
+      kilates: null,
+      stock: 3,
+      imagen: ''
+    };
+
+    api.crearProducto(product).subscribe();
+
+    const request = http.expectOne('/api/productos');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual(product);
+    request.flush({ mensaje: 'Producto registrado correctamente.' });
   });
 });

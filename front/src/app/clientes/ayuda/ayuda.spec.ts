@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideAppTestingDependencies } from '../../../testing/providers';
 import { Ayuda } from './ayuda';
 
 describe('Ayuda', () => {
@@ -8,6 +9,7 @@ describe('Ayuda', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [Ayuda],
+      providers: provideAppTestingDependencies()
     }).compileComponents();
 
     fixture = TestBed.createComponent(Ayuda);
