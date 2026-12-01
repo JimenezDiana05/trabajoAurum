@@ -43,8 +43,11 @@ public class MisPedidosServlet extends HttpServlet {
                 + "FROM pedido p LEFT JOIN detalle_pedido dp ON dp.id_pedido = p.id_pedido "
                 + "LEFT JOIN producto pr ON pr.id_producto = dp.id_producto "
                 + "WHERE p.id_cliente = ? ORDER BY p.fecha_pedido DESC, p.id_pedido DESC";
-        Connection connection = conexion.conectar();
-        if (connection == null) {
+        Connection connection;
+        try {
+            connection = conexion.conectar();
+        } catch (SQLException error) {
+            System.err.println("Error al obtener la conexión del pool: " + error.getMessage());
             response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
             mapper.writeValue(response.getWriter(),
                     Map.of("mensaje", "No fue posible consultar la base de datos."));

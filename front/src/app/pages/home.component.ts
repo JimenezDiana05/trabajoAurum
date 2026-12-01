@@ -43,6 +43,23 @@ import { ApiService, Producto } from '../core/api.service';
     .n{position:absolute;top:12px;left:14px;color:#fff;font:12px 'JetBrains Mono'}
     .fav{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;border:0;background:#fff;font-size:20px;cursor:pointer}
     h3{font-size:24px;font-weight:500;margin:0 0 4px}
+    @media(max-width:900px){
+      .hero{padding:56px 5%}
+      .hero h1{font-size:clamp(54px,10vw,76px)}
+      .hero p{font-size:18px}
+      .bar{gap:16px;padding:24px 5%}
+      .cats{display:flex;min-width:0;overflow-x:auto}
+      .cats button{flex:0 0 auto}
+    }
+    @media(max-width:600px){
+      .hero{padding:42px 5%}
+      .hero h1{font-size:clamp(48px,14vw,64px)}
+      .hero p{font-size:16px}
+      .bar{align-items:stretch;flex-direction:column;padding:18px 4%}
+      .cats{max-width:100%}
+      select{width:100%;box-sizing:border-box}
+      .grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:20px}
+    }
   `]
 })
 export class HomeComponent {

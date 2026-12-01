@@ -124,7 +124,7 @@ import {
       } @else if (cargando()) {
         <p class="table-message" role="status">Cargando inventario…</p>
       } @else {
-        <div class="tbl-wrap"><table>
+        <div class="tbl-wrap"><table class="inventory-table">
           <tr><th>ID producto</th><th>Nombre</th><th>Categoría</th><th>Descripción</th>
             <th>Precio <a (click)="ordenar('precio')">↕</a></th><th>Peso <a (click)="ordenar('peso')">↕</a></th><th>Material</th></tr>
           @for (p of lista(); track p.idProducto) {
@@ -160,6 +160,7 @@ import {
     .product-name{display:flex;gap:14px;align-items:center}
     .product-name img{object-fit:cover;background:var(--soft)}
     .description{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .inventory-table{min-width:760px}
     .empty-row{text-align:center;padding:24px;color:var(--mute)}
     .table-message{padding:0 28px 20px}
     .btn{border:1px solid var(--line);padding:12px 18px;cursor:pointer;background:#fff;color:var(--ink)}

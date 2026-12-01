@@ -28,4 +28,15 @@ describe('AppComponent', () => {
 
     expect(fixture.componentInstance).toBeTruthy();
   });
+
+  it('opens and closes the mobile admin navigation', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    const component = fixture.componentInstance;
+
+    expect(component.mobileMenuOpen()).toBe(false);
+    component.toggleMobileMenu();
+    expect(component.mobileMenuOpen()).toBe(true);
+    component.closeMobileMenu();
+    expect(component.mobileMenuOpen()).toBe(false);
+  });
 });

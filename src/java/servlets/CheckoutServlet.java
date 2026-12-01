@@ -83,8 +83,11 @@ public class CheckoutServlet extends HttpServlet {
             return;
         }
 
-        Connection connection = conexion.conectar();
-        if (connection == null) {
+        Connection connection;
+        try {
+            connection = conexion.conectar();
+        } catch (SQLException error) {
+            System.err.println("Error al obtener la conexión del pool: " + error.getMessage());
             response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
             mapper.writeValue(response.getWriter(),
                     Map.of("mensaje", "No fue posible conectar con la base de datos."));

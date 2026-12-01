@@ -42,7 +42,7 @@ export class Login implements AfterViewInit {
           }
 
           try {
-            sessionStorage.setItem(AUTH_ROLE_STORAGE_KEY, role);
+            localStorage.setItem(AUTH_ROLE_STORAGE_KEY, role);
           } catch (error) {
             console.error('No se pudo guardar el rol de la sesión.', error);
             message.textContent = 'No se pudo guardar la sesión en este navegador.';

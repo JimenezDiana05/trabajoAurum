@@ -20,11 +20,11 @@ export function normalizeAuthRole(role: unknown): AuthRole | null {
   return null;
 }
 
-function storedRole(): AuthRole | null {
+export function storedAuthRole(): AuthRole | null {
   if (typeof window === 'undefined') return null;
 
   try {
-    return normalizeAuthRole(sessionStorage.getItem(AUTH_ROLE_STORAGE_KEY));
+    return normalizeAuthRole(localStorage.getItem(AUTH_ROLE_STORAGE_KEY));
   } catch (error) {
     console.error('No se pudo leer el rol de la sesión.', error);
     return null;
@@ -32,13 +32,12 @@ function storedRole(): AuthRole | null {
 }
 
 export const adminGuard: CanActivateFn = () => {
-  if (storedRole() === 'Administrador') return true;
+  if (storedAuthRole() === 'Administrador') return true;
   return inject(Router).createUrlTree(['/login']);
 };
 
-export const customerHomeGuard: CanActivateFn = () => {
-  if (storedRole() === 'Administrador') {
-    return inject(Router).createUrlTree(['/inicio']);
-  }
-  return true;
+export const customerGuard: CanActivateFn = () => {
+  const role = storedAuthRole();
+  if (role === 'Cliente') return true;
+  return inject(Router).createUrlTree([role === 'Administrador' ? '/inicio' : '/login']);
 };

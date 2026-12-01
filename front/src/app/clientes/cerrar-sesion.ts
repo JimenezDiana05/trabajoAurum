@@ -23,6 +23,7 @@ export class CerrarSesion implements OnInit {
 
   ngOnInit(): void {
     try {
+      localStorage.removeItem(AUTH_ROLE_STORAGE_KEY);
       sessionStorage.removeItem(AUTH_ROLE_STORAGE_KEY);
     } catch (error) {
       console.error('No se pudo limpiar el rol de la sesión.', error);

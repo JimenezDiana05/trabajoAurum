@@ -1,7 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { NgForm } from '@angular/forms';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
+import { vi } from 'vitest';
 import { ApiService, ClienteApi } from '../core/api.service';
 import { AdminProfileComponent } from './admin-profile.component';
 
@@ -48,12 +49,14 @@ describe('AdminProfileComponent', () => {
     const emailInput = fixture.nativeElement.querySelector('[name="correo"]') as HTMLInputElement;
     expect(nameInput.value).toBe(profile.nombre);
     expect(emailInput.value).toBe(profile.correo);
+    expect(emailInput.readOnly).toBe(true);
 
     nameInput.value = 'Mariana Elena';
     nameInput.dispatchEvent(new Event('input'));
     fixture.detectChanges();
 
     const form = fixture.debugElement.query(By.directive(NgForm)).injector.get(NgForm);
+    component.perfil.correo = 'cambio@aurum.test';
     component.guardar(form);
 
     expect(savedProfile?.nombre).toBe('Mariana Elena');
@@ -80,5 +83,33 @@ describe('AdminProfileComponent', () => {
     fixture.detectChanges();
     component.guardar(form);
     expect(savedProfile).toBeUndefined();
+  });
+
+  it('shows load errors and can retry loading the profile', () => {
+    const component = fixture.componentInstance;
+    const loadProfile = vi.spyOn(TestBed.inject(ApiService), 'perfilAdministrador');
+    loadProfile.mockReturnValue(throwError(() => new Error('offline')));
+
+    component.cargarPerfil();
+    expect(component.perfilCargado).toBe(false);
+    expect(component.cargando).toBe(false);
+    expect(component.mensaje).toBe('No se pudo cargar tu perfil.');
+
+    loadProfile.mockReturnValue(of(profile));
+    component.cargarPerfil();
+    expect(component.perfilCargado).toBe(true);
+    expect(component.perfil.nombre).toBe(profile.nombre);
+  });
+
+  it('shows the server error when saving fails', () => {
+    const component = fixture.componentInstance;
+    vi.spyOn(TestBed.inject(ApiService), 'actualizarPerfilAdministrador')
+      .mockReturnValue(throwError(() => new Error('offline')));
+    const form = fixture.debugElement.query(By.directive(NgForm)).injector.get(NgForm);
+
+    component.guardar(form);
+
+    expect(component.guardando).toBe(false);
+    expect(component.mensaje).toBe('No se pudo guardar tu perfil.');
   });
 });

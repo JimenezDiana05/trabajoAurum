@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.util.Map;
 import modelo.cliente;
 import modelo.usuario;
+import validaciones.ValidarPerfilAdministrador;
 
 @WebServlet(name = "PerfilAdministradorServlet", urlPatterns = {"/api/admin/perfil"})
 public class PerfilAdministradorServlet extends HttpServlet {
@@ -46,17 +47,24 @@ public class PerfilAdministradorServlet extends HttpServlet {
         usuario administrador = administradorActual(request, response);
         if (administrador == null) return;
 
-        cliente perfil = mapper.readValue(request.getInputStream(), cliente.class);
-        if (perfil.getNombre() == null || perfil.getNombre().isBlank()
-                || perfil.getApellido_paterno() == null || perfil.getApellido_paterno().isBlank()
-                || perfil.getCorreo() == null || perfil.getCorreo().isBlank()) {
-            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        int idCliente = administrador.getId_cliente();
+        cliente perfilActual = clientes.buscarPorId(idCliente);
+        if (perfilActual == null) {
+            response.setStatus(HttpServletResponse.SC_NOT_FOUND);
             mapper.writeValue(response.getWriter(),
-                    Map.of("mensaje", "Nombre, apellido y correo son obligatorios."));
+                    Map.of("mensaje", "No se encontró el perfil del administrador."));
             return;
         }
 
-        perfil.setId_cliente(administrador.getId_cliente());
+        cliente perfil = mapper.readValue(request.getInputStream(), cliente.class);
+        String errorValidacion = ValidarPerfilAdministrador.validar(perfil);
+        if (errorValidacion != null) {
+            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            mapper.writeValue(response.getWriter(), Map.of("mensaje", errorValidacion));
+            return;
+        }
+
+        perfil = ValidarPerfilAdministrador.normalizarActualizacion(perfil, perfilActual);
         if (!clientes.actualizar(perfil)) {
             response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             mapper.writeValue(response.getWriter(),

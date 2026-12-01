@@ -14,14 +14,14 @@ import { ApiService, DetalleVenta, mensajeErrorApi } from '../core/api.service';
       <div class="card stat"><span class="ico">☺</span><div><span class="eyebrow">Nuevos clientes</span><b>{{clientes()}}</b><small>Clientes únicos</small></div></div>
     </div>
     <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;padding:28px">
+      <div class="sales-heading">
         <div><h2 class="serif" style="margin:0;font-weight:400;font-size:30px">Detalle de pedidos</h2>
           <span class="eyebrow" style="color:var(--mute)">Últimos movimientos registrados</span></div>
       </div>
       @if (errorCarga()) {
         <p role="alert" style="padding:0 28px 20px;color:#a42d26">{{errorCarga()}}</p>
       }
-      <div class="tbl-wrap"><table>
+      <div class="tbl-wrap"><table class="sales-table">
         <tr><th>ID detalle</th><th>ID pedido</th><th>ID producto</th><th>Cliente</th><th>Fecha</th><th>Precio total</th><th>Tipo de pago</th></tr>
         @for (v of ventas(); track v.idDetalle) {
           <tr><td class="id">{{v.idDetalle}}</td><td>{{v.idPedido}}</td><td>{{v.idProducto}}</td><td><b>{{v.cliente}}</b></td>
@@ -29,7 +29,30 @@ import { ApiService, DetalleVenta, mensajeErrorApi } from '../core/api.service';
             <td><span class="pill">{{v.tipoPago}}</span></td></tr>}
       </table></div>
     </div>
-  </div>`
+  </div>`,
+  styles: [`
+    .sales-heading{display:flex;justify-content:space-between;align-items:center;padding:28px}
+    .sales-table{min-width:760px}
+    @media(max-width:900px){
+      .page{padding:40px 5%}
+      .head h1{font-size:clamp(48px,8vw,64px)}
+    }
+    @media(max-width:700px){
+      .page{padding:30px 4%}
+      .head{align-items:flex-start;flex-direction:column;gap:8px}
+      .head h1{font-size:clamp(42px,12vw,58px)}
+      .head p{margin:0;text-align:left;font-size:16px}
+      .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+      .stat{min-width:0;padding:16px 12px;gap:10px}
+      .stat b{font-size:16px;overflow-wrap:anywhere}
+      .stat small{overflow-wrap:anywhere}
+      .sales-heading{padding:20px}
+      .sales-heading h2{font-size:25px!important}
+    }
+    @media(max-width:420px){
+      .stats{grid-template-columns:1fr}
+    }
+  `]
 })
 export class SalesComponent {
   private api = inject(ApiService);

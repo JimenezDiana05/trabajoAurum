@@ -25,28 +25,52 @@ type DatosPerfil = Omit<ClienteApi, 'id_cliente'>;
           <form class="profile-fields" (ngSubmit)="guardar(profileForm)" #profileForm="ngForm">
             <label class="auth-field">
               <span>Nombre</span>
-              <input name="nombre" autocomplete="given-name" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+( [A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+)*" title="Usa solo letras y espacios." [(ngModel)]="perfil.nombre" required [disabled]="!perfilCargado || guardando">
+              <input name="nombre" #nombre="ngModel" autocomplete="given-name" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+( [A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+)*" maxlength="60" title="Usa solo letras y espacios." [(ngModel)]="perfil.nombre" required [disabled]="!perfilCargado || guardando">
+                @if (nombre.touched && nombre.invalid) {
+                  <small class="profile-field-error" role="alert">
+                    @if (nombre.hasError('required')) { El nombre es obligatorio. }
+                    @else if (nombre.hasError('pattern')) { Usa solo letras y espacios. }
+                    @else { El nombre no puede superar 60 caracteres. }
+                  </small>
+                }
             </label>
             <label class="auth-field">
               <span>Apellido paterno</span>
-              <input name="apellidoPaterno" autocomplete="family-name" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+( [A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+)*" title="Usa solo letras y espacios." [(ngModel)]="perfil.apellido_paterno" required [disabled]="!perfilCargado || guardando">
+                <input name="apellidoPaterno" #apellidoPaterno="ngModel" autocomplete="family-name" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+( [A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+)*" maxlength="60" title="Usa solo letras y espacios." [(ngModel)]="perfil.apellido_paterno" required [disabled]="!perfilCargado || guardando">
+                @if (apellidoPaterno.touched && apellidoPaterno.invalid) {
+                  <small class="profile-field-error" role="alert">
+                    @if (apellidoPaterno.hasError('required')) { El apellido paterno es obligatorio. }
+                    @else if (apellidoPaterno.hasError('pattern')) { Usa solo letras y espacios. }
+                    @else { El apellido no puede superar 60 caracteres. }
+                  </small>
+                }
             </label>
             <label class="auth-field">
               <span>Apellido materno</span>
-              <input name="apellidoMaterno" autocomplete="additional-name" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+( [A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+)*" title="Usa solo letras y espacios." [(ngModel)]="perfil.apellido_materno" [disabled]="!perfilCargado || guardando">
+                <input name="apellidoMaterno" #apellidoMaterno="ngModel" autocomplete="additional-name" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+( [A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+)*" maxlength="60" title="Usa solo letras y espacios." [(ngModel)]="perfil.apellido_materno" [disabled]="!perfilCargado || guardando">
+                @if (apellidoMaterno.touched && apellidoMaterno.invalid) {
+                  <small class="profile-field-error" role="alert">Usa solo letras y espacios.</small>
+                }
             </label>
             <label class="auth-field">
               <span>Número de teléfono</span>
-              <input name="telefono" type="tel" autocomplete="tel" inputmode="numeric" pattern="[0-9]{1,10}" maxlength="10" title="Ingresa solo números, hasta 10 dígitos." [(ngModel)]="perfil.telefono" [disabled]="!perfilCargado || guardando">
+                <input name="telefono" #telefono="ngModel" type="tel" autocomplete="tel" inputmode="numeric" pattern="[0-9]{1,10}" maxlength="10" title="Ingresa solo números, hasta 10 dígitos." [(ngModel)]="perfil.telefono" [disabled]="!perfilCargado || guardando">
+                @if (telefono.touched && telefono.invalid) {
+                  <small class="profile-field-error" role="alert">Ingresa hasta 10 números, sin letras.</small>
+                }
             </label>
             <label class="auth-field wide">
-              <span>Correo electrónico</span>
-              <input name="correo" type="email" autocomplete="email" [(ngModel)]="perfil.correo" required [disabled]="!perfilCargado || guardando">
+                <span>Correo electrónico (no editable)</span>
+                <input name="correo" type="email" autocomplete="email" [(ngModel)]="perfil.correo" required readonly [disabled]="!perfilCargado || guardando">
             </label>
             <button class="auth-button profile-save" type="submit" [disabled]="!perfilCargado || guardando">
               {{ guardando ? 'Guardando…' : 'Guardar cambios' }}
             </button>
-            <p class="auth-message profile-message" role="status" aria-live="polite">{{ mensaje }}</p>
+            <p class="auth-message profile-message" [class.is-error]="error"
+              [attr.role]="error ? 'alert' : 'status'" aria-live="polite">{{ mensaje }}</p>
+            @if (!perfilCargado && !cargando && mensaje) {
+              <button class="auth-button profile-retry" type="button" (click)="cargarPerfil()">Reintentar carga del perfil</button>
+            }
           </form>
         </section>
       </div>
@@ -65,37 +89,71 @@ export class AdminProfileComponent implements OnInit {
     correo: ''
   };
   perfilCargado = false;
+  cargando = false;
   guardando = false;
+  error = false;
   mensaje = 'Cargando tu perfil…';
+  private correoOriginal = '';
 
   ngOnInit(): void {
+    this.cargarPerfil();
+  }
+
+  cargarPerfil(): void {
+    this.cargando = true;
+    this.perfilCargado = false;
+    this.error = false;
+    this.mensaje = 'Cargando tu perfil…';
     this.api.perfilAdministrador().subscribe({
       next: profile => {
         this.perfil = this.datosPerfil(profile);
+        this.correoOriginal = profile.correo;
         this.perfilCargado = true;
+        this.cargando = false;
+        this.error = false;
         this.mensaje = '';
       },
       error: error => {
         this.mensaje = mensajeErrorApi(error, 'No se pudo cargar tu perfil.');
+        this.cargando = false;
+        this.error = true;
       }
     });
   }
 
   guardar(form: NgForm): void {
-    if (!form.valid || !this.perfilCargado || this.guardando) return;
+    if (!this.perfilCargado || this.guardando) return;
+    if (!this.perfil.nombre.trim() || !this.perfil.apellido_paterno.trim() || !form.valid) {
+      form.control.markAllAsTouched();
+      this.mensaje = 'Corrige los campos marcados antes de guardar.';
+      this.error = true;
+      return;
+    }
 
     this.guardando = true;
+    this.error = false;
     this.mensaje = '';
-    this.api.actualizarPerfilAdministrador(this.perfil).subscribe({
+    const cambios: DatosPerfil = {
+      ...this.perfil,
+      nombre: this.perfil.nombre.trim(),
+      apellido_paterno: this.perfil.apellido_paterno.trim(),
+      apellido_materno: this.perfil.apellido_materno.trim(),
+      telefono: this.perfil.telefono.trim(),
+      correo: this.correoOriginal
+    };
+    this.api.actualizarPerfilAdministrador(cambios).subscribe({
       next: profile => {
         this.perfil = this.datosPerfil(profile);
+        this.correoOriginal = profile.correo;
         this.mensaje = 'Tu perfil se guardó correctamente.';
         this.guardando = false;
+        this.error = false;
         window.dispatchEvent(new Event('aurum-profile-updated'));
       },
       error: error => {
         this.mensaje = mensajeErrorApi(error, 'No se pudo guardar tu perfil.');
         this.guardando = false;
+        this.error = true;
       }
     });
   }

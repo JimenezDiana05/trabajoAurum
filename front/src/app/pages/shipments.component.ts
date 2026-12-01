@@ -79,8 +79,30 @@ import { ApiService, DireccionApi, Envio, EstadoEnvio, mensajeErrorApi } from '.
     .detail-grid small{color:var(--gold);font-size:10px;letter-spacing:.1em;text-transform:uppercase}
     .detail-grid strong{font-size:14px;font-weight:400}
     .detail-error,.state.is-error{color:#a42d26}
-    @media(max-width:900px){.row{grid-template-columns:1fr}.right{border-left:0}}
-    @media(max-width:600px){.detail-grid{grid-template-columns:1fr}.shipment-details{padding:20px}}
+    @media(max-width:900px){
+      .page{padding:40px 5%}
+      .head h1{font-size:clamp(48px,8vw,64px)}
+      .row{grid-template-columns:1fr}
+      .side{flex-direction:row;justify-content:flex-start;padding:18px 24px}
+      .right{border-left:0;border-top:1px solid var(--line)}
+    }
+    @media(max-width:700px){
+      .page{padding:30px 4%}
+      .head{align-items:flex-start;flex-direction:column;gap:8px}
+      .head h1{font-size:clamp(38px,11vw,56px)}
+      .head p{margin:0;text-align:left;font-size:16px}
+      .tabs button{padding:16px 10px;font-size:12px}
+      .mid{padding:24px 20px}
+      .mid h3{font-size:26px}
+      .steps{gap:6px;overflow-x:auto;padding-bottom:8px}
+      .steps div{flex:0 0 76px}
+      .right{padding:22px 20px}
+      .kv{gap:12px;flex-wrap:wrap}
+      .kv span{text-align:right}
+      .detail-grid{grid-template-columns:1fr}
+      .shipment-details{padding:20px}
+      .section-heading h2{font-size:25px}
+    }
   `]
 })
 export class ShipmentsComponent {

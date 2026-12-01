@@ -1,15 +1,15 @@
 import { Routes } from '@angular/router';
-import { adminGuard, customerHomeGuard } from './core/auth.guard';
+import { adminGuard, customerGuard } from './core/auth.guard';
 export const routes: Routes = [
   { path: '', pathMatch: 'full', title: 'Iniciar sesión', loadComponent: () => import('./login/login').then(m => m.Login) },
-  { path: 'inicio-cliente', title: 'Inicio', canActivate: [customerHomeGuard], loadComponent: () => import('./clientes/inicio/inicio').then(m => m.Inicio) },
-  { path: 'catalogo', title: 'Catálogo', loadComponent: () => import('./clientes/catalogo/catalogo').then(m => m.Catalogo) },
-  { path: 'producto', title: 'Producto', loadComponent: () => import('./clientes/producto/producto').then(m => m.Producto) },
-  { path: 'carrito', title: 'Carrito', loadComponent: () => import('./clientes/carrito/carrito').then(m => m.Carrito) },
-  { path: 'pedidos', title: 'Mis pedidos', loadComponent: () => import('./clientes/pedidos/pedidos').then(m => m.Pedidos) },
-  { path: 'detalle-pedido', title: 'Finalizar pedido', loadComponent: () => import('./clientes/detalle-pedido/detalle-pedido').then(m => m.DetallePedido) },
-  { path: 'perfil', title: 'Mi perfil', loadComponent: () => import('./clientes/perfil/perfil').then(m => m.Perfil) },
-  { path: 'ayuda', title: 'Ayuda', loadComponent: () => import('./clientes/ayuda/ayuda').then(m => m.Ayuda) },
+  { path: 'inicio-cliente', title: 'Inicio', canActivate: [customerGuard], loadComponent: () => import('./clientes/inicio/inicio').then(m => m.Inicio) },
+  { path: 'catalogo', title: 'Catálogo', canActivate: [customerGuard], loadComponent: () => import('./clientes/catalogo/catalogo').then(m => m.Catalogo) },
+  { path: 'producto', title: 'Producto', canActivate: [customerGuard], loadComponent: () => import('./clientes/producto/producto').then(m => m.Producto) },
+  { path: 'carrito', title: 'Carrito', canActivate: [customerGuard], loadComponent: () => import('./clientes/carrito/carrito').then(m => m.Carrito) },
+  { path: 'pedidos', title: 'Mis pedidos', canActivate: [customerGuard], loadComponent: () => import('./clientes/pedidos/pedidos').then(m => m.Pedidos) },
+  { path: 'detalle-pedido', title: 'Finalizar pedido', canActivate: [customerGuard], loadComponent: () => import('./clientes/detalle-pedido/detalle-pedido').then(m => m.DetallePedido) },
+  { path: 'perfil', title: 'Mi perfil', canActivate: [customerGuard], loadComponent: () => import('./clientes/perfil/perfil').then(m => m.Perfil) },
+  { path: 'ayuda', title: 'Ayuda', canActivate: [customerGuard], loadComponent: () => import('./clientes/ayuda/ayuda').then(m => m.Ayuda) },
   { path: 'login', title: 'Iniciar sesión', loadComponent: () => import('./login/login').then(m => m.Login) },
   { path: 'cerrar-sesion', title: 'Cerrar sesión', loadComponent: () => import('./clientes/cerrar-sesion').then(m => m.CerrarSesion) },
   { path: 'crear-cuenta', title: 'Crear cuenta', loadComponent: () => import('./clientes/crear-cuenta/crear-cuenta').then(m => m.CrearCuenta) },
