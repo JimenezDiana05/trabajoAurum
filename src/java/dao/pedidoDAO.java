@@ -5,12 +5,17 @@ import modelo.pedido;
 import Componentes.Encriptacion;
 
 import java.math.BigDecimal;
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
 
 public class pedidoDAO {
 
+    // INSERTAR PEDIDO
     public boolean insertar(pedido objeto) {
 
         String sql = "INSERT INTO pedido "
@@ -30,19 +35,21 @@ public class pedidoDAO {
                 ps.setTimestamp(3,
                         Timestamp.valueOf(objeto.getFecha_pedido()));
 
+                // Guardar el monto cifrado con AES
                 ps.setString(4,
                         Encriptacion.encriptar(objeto.getTotal()));
 
                 return ps.executeUpdate() > 0;
             }
 
-        } catch (SQLException e) {
-            System.out.println("Error al insertar en pedido: "
+        } catch (SQLException | RuntimeException e) {
+            System.out.println("Error al insertar pedido: "
                     + e.getMessage());
             return false;
         }
     }
 
+    // LISTAR PEDIDOS
     public List<pedido> listar() {
 
         List<pedido> lista = new ArrayList<>();
@@ -63,17 +70,15 @@ public class pedidoDAO {
                 }
             }
 
-        } catch (SQLException e) {
-            System.out.println("Error al listar pedido: "
-                    + e.getMessage());
-        } catch (RuntimeException e) {
-            System.out.println("Error al procesar los montos de pedido: "
+        } catch (SQLException | RuntimeException e) {
+            System.out.println("Error al listar pedidos: "
                     + e.getMessage());
         }
 
         return lista;
     }
 
+    // BUSCAR PEDIDO POR ID
     public pedido buscarPorId(int id) {
 
         String sql = "SELECT * FROM pedido WHERE id_pedido = ?";
@@ -96,17 +101,15 @@ public class pedidoDAO {
                 }
             }
 
-        } catch (SQLException e) {
-            System.out.println("Error al buscar en pedido: "
-                    + e.getMessage());
-        } catch (RuntimeException e) {
-            System.out.println("Error al procesar el monto del pedido: "
+        } catch (SQLException | RuntimeException e) {
+            System.out.println("Error al buscar pedido: "
                     + e.getMessage());
         }
 
         return null;
     }
 
+    // ACTUALIZAR PEDIDO
     public boolean actualizar(pedido objeto) {
 
         String sql = "UPDATE pedido SET "
@@ -129,6 +132,7 @@ public class pedidoDAO {
                 ps.setTimestamp(3,
                         Timestamp.valueOf(objeto.getFecha_pedido()));
 
+                // Actualizar el monto cifrado con AES
                 ps.setString(4,
                         Encriptacion.encriptar(objeto.getTotal()));
 
@@ -137,13 +141,14 @@ public class pedidoDAO {
                 return ps.executeUpdate() > 0;
             }
 
-        } catch (SQLException e) {
+        } catch (SQLException | RuntimeException e) {
             System.out.println("Error al actualizar pedido: "
                     + e.getMessage());
             return false;
         }
     }
 
+    // ELIMINAR PEDIDO
     public boolean eliminar(int id) {
 
         String sql = "DELETE FROM pedido WHERE id_pedido = ?";
@@ -162,28 +167,31 @@ public class pedidoDAO {
             }
 
         } catch (SQLException e) {
-            System.out.println("Error al eliminar de pedido: "
+            System.out.println("Error al eliminar pedido: "
                     + e.getMessage());
             return false;
         }
     }
 
+    // OBTENER MONTO: CIFRADO O SIN CIFRAR
     private BigDecimal obtenerTotal(String total) {
 
         if (total == null || total.isBlank()) {
             return null;
         }
 
-        // Comprueba si el monto está guardado sin cifrar.
+        // Si es un número normal, convertirlo directamente
         if (total.matches("-?\\d+(\\.\\d+)?")) {
             return new BigDecimal(total);
         }
 
-        // Si no es un número normal, intenta descifrarlo con AES.
+        // Si está cifrado, descifrarlo
         return Encriptacion.desencriptar(total);
     }
 
-    private pedido mapear(ResultSet rs) throws SQLException {
+    // MAPEAR RESULTADO DE BASE DE DATOS
+    // Es public para permitir el acceso desde MonetaryDaoTest
+    public pedido mapear(ResultSet rs) throws SQLException {
 
         pedido objeto = new pedido();
 
@@ -199,7 +207,9 @@ public class pedidoDAO {
                         : ts_fecha_pedido.toLocalDateTime()
         );
 
-        objeto.setTotal(obtenerTotal(rs.getString("total")));
+        objeto.setTotal(
+                obtenerTotal(rs.getString("total"))
+        );
 
         return objeto;
     }
