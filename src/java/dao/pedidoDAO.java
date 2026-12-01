@@ -10,11 +10,9 @@ package dao;
  * @author jimen
  */
 
-import Componentes.Encriptacion;
 import conexion.conexion;
 import modelo.pedido;
 
-import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -144,30 +142,9 @@ public class pedidoDAO {
             ts_fecha_pedido == null ? null : ts_fecha_pedido.toLocalDateTime()
         );
 
-        objeto.setTotal(obtenerTotal(rs.getObject("total")));
+        objeto.setTotal(rs.getBigDecimal("total"));
 
         return objeto;
-    }
-
-    private BigDecimal obtenerTotal(Object total) {
-        if (total == null) {
-            return null;
-        }
-
-        if (total instanceof BigDecimal) {
-            return (BigDecimal) total;
-        }
-
-        if (total instanceof Number) {
-            return new BigDecimal(total.toString());
-        }
-
-        String valor = total.toString().trim();
-        try {
-            return new BigDecimal(valor);
-        } catch (NumberFormatException ignored) {
-            return Encriptacion.desencriptar(valor);
-        }
     }
 }
 

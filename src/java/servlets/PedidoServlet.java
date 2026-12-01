@@ -111,12 +111,6 @@ public class PedidoServlet extends HttpServlet {
                 response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
                 mapper.writeValue(response.getWriter(),
                         Map.of("mensaje", "No se pudieron cargar los pedidos."));
-            } catch (IllegalArgumentException | IllegalStateException error) {
-                System.err.println("Error al interpretar el total de los pedidos: "
-                        + error.getMessage());
-                response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
-                mapper.writeValue(response.getWriter(),
-                        Map.of("mensaje", "No se pudieron interpretar los totales de los pedidos."));
             }
         }
     }
