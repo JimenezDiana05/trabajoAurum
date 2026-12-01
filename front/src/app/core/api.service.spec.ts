@@ -17,7 +17,7 @@ describe('ApiService', () => {
 
   afterEach(() => http.verify());
 
-  it('builds sales rows from registered orders, details, customers, and payments', () => {
+  it('groups matching product lines into one sale with the correct quantity and total', () => {
     let sales: DetalleVenta[] = [];
     api.ventas().subscribe(result => sales = result);
 
@@ -26,12 +26,20 @@ describe('ApiService', () => {
       id_cliente: 4,
       fecha_pedido: '2026-12-01T10:00:00'
     }]);
-    http.expectOne('/api/detalles-pedido').flush([{
-      id_detalle: 23,
-      id_pedido: 12,
-      id_producto: 9,
-      precio: 1250
-    }]);
+    http.expectOne('/api/detalles-pedido').flush([
+      {
+        id_detalle: 23,
+        id_pedido: 12,
+        id_producto: 9,
+        precio: 1250
+      },
+      {
+        id_detalle: 24,
+        id_pedido: 12,
+        id_producto: 9,
+        precio: 1250
+      }
+    ]);
     http.expectOne('/api/clientes').flush([{
       id_cliente: 4,
       nombre: 'Diana',
@@ -44,16 +52,56 @@ describe('ApiService', () => {
       id_pedido: 12,
       tipo: 'Tarjeta'
     }]);
+    http.expectOne('/api/productos').flush([{
+      id_producto: 9,
+      id_categoria: 2,
+      nombre: 'Anillo de plata',
+      descripcion: '',
+      precio: 1250,
+      peso: 4.5,
+      material: 'Plata',
+      imagen: null,
+      stock: 3
+    }]);
 
     expect(sales).toEqual([{
       idDetalle: '23',
       idPedido: '12',
       idProducto: '9',
+      nombreProducto: 'Anillo de plata',
+      cantidad: 2,
       cliente: 'Diana Jiménez López',
       fecha: '2026-12-01T10:00:00',
-      precioTotal: 1250,
+      precioTotal: 2500,
       tipoPago: 'Tarjeta'
     }]);
+  });
+
+  it('loads one product directly instead of downloading the whole catalog', () => {
+    let product: { id: string; nombre: string } | undefined;
+    api.productoCliente('9').subscribe(result => product = result);
+
+    http.expectOne('/api/productos?id=9').flush({
+      id_producto: 9,
+      id_categoria: 2,
+      nombre: 'Anillo de plata',
+      descripcion: 'Plata esterlina',
+      precio: 1250,
+      peso: 4.5,
+      material: 'Plata',
+      imagen: null,
+      stock: 3
+    });
+    http.expectOne('/api/categorias').flush([{
+      id_categoria: 2,
+      nombre: 'Anillos',
+      descripcion: ''
+    }]);
+
+    expect(product).toEqual(expect.objectContaining({
+      id: '9',
+      nombre: 'Anillo de plata'
+    }));
   });
 
   it('posts the product payload to the registered product endpoint', () => {
@@ -95,6 +143,35 @@ describe('ApiService', () => {
       { id_pedido: 12, id_direccion: 5 },
       { id_pedido: 13, id_direccion: 6 }
     ]);
+    http.expectOne('/api/detalles-pedido').flush([
+      { id_pedido: 12, id_producto: 9 },
+      { id_pedido: 12, id_producto: 9 },
+      { id_pedido: 13, id_producto: 8 }
+    ]);
+    http.expectOne('/api/productos').flush([
+      {
+        id_producto: 9,
+        id_categoria: 2,
+        nombre: 'Anillo de plata',
+        descripcion: '',
+        precio: 1250,
+        peso: 4.5,
+        material: 'Plata',
+        imagen: null,
+        stock: 3
+      },
+      {
+        id_producto: 8,
+        id_categoria: 3,
+        nombre: 'Collar de oro',
+        descripcion: '',
+        precio: 2400,
+        peso: 6,
+        material: 'Oro',
+        imagen: null,
+        stock: 2
+      }
+    ]);
 
     expect(shipments).toEqual([
       {
@@ -103,7 +180,7 @@ describe('ApiService', () => {
         tieneEnvio: false,
         idDireccion: '6',
         paqueteria: 'Pendiente',
-        producto: 'Pedido 13',
+        producto: 'Collar de oro x 1',
         ciudad: 'Dirección 6',
         guia: 'Pendiente',
         fechaEnvio: null,
@@ -116,7 +193,7 @@ describe('ApiService', () => {
         tieneEnvio: true,
         idDireccion: '5',
         paqueteria: 'Aurum Express',
-        producto: 'Pedido 12',
+        producto: 'Anillo de plata x 2',
         ciudad: 'Dirección 5',
         guia: 'GUIA-8',
         fechaEnvio: '2026-12-02T10:00:00',

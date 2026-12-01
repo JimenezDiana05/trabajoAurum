@@ -19,22 +19,37 @@
       <section class="checkout-section">
         <p class="section-number">01</p><h2>Datos de contacto</h2>
         <div class="checkout-grid">
-          <label><span>Nombre</span><input name="firstName" autocomplete="given-name" readonly></label>
-          <label><span>Apellido</span><input name="lastName" autocomplete="family-name" readonly></label>
-          <label><span>Correo electrónico</span><input name="email" type="email" autocomplete="email" readonly></label>
-          <label><span>Teléfono</span><input name="phone" type="tel" autocomplete="tel" readonly></label>
+          <label><span>Nombre</span><input name="nombre" autocomplete="given-name" readonly></label>
+          <label><span>Apellido</span><input name="apellido" autocomplete="family-name" readonly></label>
+          <label><span>Correo electrónico</span><input name="correo" type="email" autocomplete="email" readonly></label>
+          <label><span>Teléfono</span><input name="telefono" type="tel" autocomplete="tel" readonly></label>
         </div>
       </section>
       <section class="checkout-section">
         <p class="section-number">02</p><h2>Dirección de envío</h2>
         <div class="checkout-grid">
-          <label class="wide"><span>Calle</span><input name="street" autocomplete="address-line1" minlength="2" required></label>
-          <label><span>Número</span><input name="number" autocomplete="address-line2" minlength="1" required></label>
-          <label><span>Colonia o localidad</span><input name="neighborhood" minlength="2" required></label>
-          <label><span>Código postal</span><input name="postalCode" inputmode="numeric" pattern="[0-9]{5}" minlength="5" maxlength="5" autocomplete="postal-code" required></label>
-          <label><span>Ciudad</span><input name="city" minlength="2" autocomplete="address-level2" required></label>
-          <label><span>Estado</span><input name="state" minlength="2" autocomplete="address-level1" required></label>
-          <label class="wide"><span>Referencias (opcional)</span><input name="references" autocomplete="off"></label>
+          <label class="wide"><span>Calle</span>
+            <input name="calle" autocomplete="address-line1" minlength="2" aria-describedby="error-calle" required>
+            <small class="field-error" id="error-calle" hidden></small>
+          </label>
+          <label><span>Número (opcional)</span><input name="numero" autocomplete="address-line2"></label>
+          <label><span>Colonia o localidad</span>
+            <input name="colonia" minlength="2" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 .'-]+" aria-describedby="error-colonia" required>
+            <small class="field-error" id="error-colonia" hidden></small>
+          </label>
+          <label><span>Código postal</span>
+            <input name="cp" inputmode="numeric" pattern="[0-9]{5}" minlength="5" maxlength="5" autocomplete="postal-code" aria-describedby="error-cp" required>
+            <small class="field-error" id="error-cp" hidden></small>
+          </label>
+          <label><span>Ciudad</span>
+            <input name="ciudad" minlength="2" autocomplete="address-level2" aria-describedby="error-ciudad" required>
+            <small class="field-error" id="error-ciudad" hidden></small>
+          </label>
+          <label><span>Estado</span>
+            <input name="estado" minlength="2" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ .'-]+" autocomplete="address-level1" aria-describedby="error-estado" required>
+            <small class="field-error" id="error-estado" hidden></small>
+          </label>
+          <label class="wide"><span>Referencias (opcional)</span><input name="referencias" autocomplete="off"></label>
         </div>
       </section>
       <section class="checkout-section">

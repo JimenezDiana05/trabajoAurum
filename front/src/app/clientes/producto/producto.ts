@@ -95,6 +95,7 @@ export class Producto implements OnInit, AfterViewInit {
   addedToCart = false;
   loading = true;
   productError = '';
+  private productId = '';
 
   constructor(
     private readonly route: ActivatedRoute,
@@ -122,33 +123,39 @@ export class Producto implements OnInit, AfterViewInit {
       this.returnUrl = this.safeReturnUrl(navigationReturn || requestedReturn || '/catalogo');
 
       if (!id) {
+        this.productId = '';
         this.loading = false;
         this.productError = 'Selecciona un producto del catálogo.';
         return;
       }
 
-      this.api.catalogoCliente().subscribe({
-        next: products => {
-          const selected = products.find(product => product.id === id);
-          if (!selected) {
-            this.productError = 'No encontramos ese producto en el catálogo.';
-            this.loading = false;
-            return;
-          }
-          this.product = this.toProductData(selected);
-          this.selectedImage = this.product.image;
-          this.selectedOption = this.product.options[0];
-          this.quantity = 1;
-          this.engraving = '';
-          this.addedToCart = false;
-          this.addMessage = '';
-          this.loading = false;
-        },
-        error: error => {
-          this.productError = mensajeErrorApi(error, 'No se pudo cargar el producto.');
-          this.loading = false;
-        }
-      });
+      this.productId = id;
+      this.cargarProducto(id);
+    });
+  }
+
+  reintentarCarga(): void {
+    if (this.productId) this.cargarProducto(this.productId);
+  }
+
+  private cargarProducto(id: string): void {
+    this.loading = true;
+    this.productError = '';
+    this.api.productoCliente(id).subscribe({
+      next: product => {
+        this.product = this.toProductData(product);
+        this.selectedImage = this.product.image;
+        this.selectedOption = this.product.options[0];
+        this.quantity = 1;
+        this.engraving = '';
+        this.addedToCart = false;
+        this.addMessage = '';
+        this.loading = false;
+      },
+      error: error => {
+        this.productError = mensajeErrorApi(error, 'No se pudo cargar el producto.');
+        this.loading = false;
+      }
     });
   }
 

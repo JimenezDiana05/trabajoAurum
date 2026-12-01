@@ -40,9 +40,10 @@ import { ApiService, DireccionApi, Envio, EstadoEnvio, mensajeErrorApi } from '.
           <div class="kv"><small>Fecha de envío</small><span>{{e.fechaEnvio | date:'d MMM y'}}</span></div>
           <div class="kv"><small>ID dirección</small><span>{{e.idDireccion}}</span></div>
           <label class="state-editor">Actualizar estado
-            <select [value]="e.estado" [disabled]="estadoGuardando() === e.idEnvio"
+            <select [value]="estadoSeleccionado()[e.idEnvio] ?? e.estado"
+              [disabled]="estadoGuardando() === e.idEnvio"
               [attr.aria-label]="'Actualizar estado del pedido ' + e.idPedido"
-              (change)="cambiarEstado(e, $event)">
+              (change)="seleccionarEstado(e, $event)">
               @if (e.estado === 'PEDIDO_CONFIRMADO') {
                 <option value="PEDIDO_CONFIRMADO">Pedido confirmado</option>
               }
@@ -52,6 +53,10 @@ import { ApiService, DireccionApi, Envio, EstadoEnvio, mensajeErrorApi } from '.
               <option value="ENTREGADO">Entregado</option>
             </select>
           </label>
+          <button class="update-state" type="button"
+            [disabled]="estadoGuardando() === e.idEnvio ||
+              (estadoSeleccionado()[e.idEnvio] ?? e.estado) === e.estado"
+            (click)="actualizarEstado(e)">Actualizar</button>
           @if (estadoGuardando() === e.idEnvio) { <small role="status">Guardando estado…</small> }
           <button class="btn" (click)="verDetalles(e)">👁 Ver detalles</button>
         </div>
@@ -114,6 +119,8 @@ import { ApiService, DireccionApi, Envio, EstadoEnvio, mensajeErrorApi } from '.
     .state-editor{display:flex;flex-direction:column;gap:6px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
     .state-editor select{padding:10px;border:1px solid var(--line);background:#fff;color:var(--ink);font:13px 'DM Sans';letter-spacing:normal;text-transform:none}
     .state-editor select:disabled{opacity:.6}
+    .update-state{align-self:flex-start;padding:4px 0;border:0;background:transparent;color:var(--mute);font:500 10px 'DM Sans';letter-spacing:.08em;text-transform:uppercase;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+    .update-state:disabled{opacity:.45;cursor:not-allowed}
     @media(max-width:900px){
       .page{padding:40px 5%}
       .head h1{font-size:clamp(48px,8vw,64px)}
@@ -146,6 +153,7 @@ export class ShipmentsComponent {
   cargando = signal(true);
   errorCarga = signal('');
   estadoGuardando = signal<string | null>(null);
+  estadoSeleccionado = signal<Record<string, EstadoEnvio>>({});
   mensajeEstado = signal('');
   errorEstado = signal('');
   detalleSeleccionado = signal<Envio | null>(null);
@@ -170,6 +178,7 @@ export class ShipmentsComponent {
     this.api.enviosAdministrativos().subscribe({
       next: envios => {
         this.envios.set(envios);
+        this.estadoSeleccionado.set({});
         this.cargando.set(false);
       },
       error: error => {
@@ -179,10 +188,21 @@ export class ShipmentsComponent {
     });
   }
 
-  cambiarEstado(envio: Envio, event: Event): void {
+  seleccionarEstado(envio: Envio, event: Event): void {
     const target = event.target;
     if (!(target instanceof HTMLSelectElement)) return;
-    const estado = target.value;
+    const estado = this.pasos.find(paso => paso.k === target.value)?.k;
+    if (!estado) return;
+    this.estadoSeleccionado.update(seleccionados => ({
+      ...seleccionados,
+      [envio.idEnvio]: estado
+    }));
+    this.errorEstado.set('');
+  }
+
+  actualizarEstado(envio: Envio): void {
+    const estado = this.estadoSeleccionado()[envio.idEnvio] ?? envio.estado;
+    if (estado === envio.estado) return;
     if (!this.esEstadoEditable(estado)) {
       this.errorEstado.set('Selecciona un estado válido.');
       return;

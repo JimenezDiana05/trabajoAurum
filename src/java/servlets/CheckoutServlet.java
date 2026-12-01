@@ -74,12 +74,10 @@ public class CheckoutServlet extends HttpServlet {
             }
             quantities.merge(productId, quantity, Integer::sum);
         }
-        if (!valid(address, "calle", 2) || !valid(address, "numero", 1)
-                || !valid(address, "colonia", 2) || !valid(address, "cp", 5)
-                || !valid(address, "ciudad", 2) || !valid(address, "estado", 2)) {
+        String addressError = validarDireccion(address);
+        if (addressError != null) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            mapper.writeValue(response.getWriter(),
-                    Map.of("mensaje", "Completa todos los datos de envío."));
+            mapper.writeValue(response.getWriter(), Map.of("mensaje", addressError));
             return;
         }
 
@@ -225,9 +223,25 @@ public class CheckoutServlet extends HttpServlet {
         }
     }
 
-    private boolean valid(JsonNode object, String field, int minimumLength) {
-        String value = value(object, field);
-        return value.length() >= minimumLength;
+    String validarDireccion(JsonNode address) {
+        if (value(address, "calle").length() < 2) {
+            return "La calle debe tener al menos dos caracteres.";
+        }
+        String colonia = value(address, "colonia");
+        if (colonia.length() < 2 || !colonia.matches("[\\p{L}\\p{N} .'-]+")) {
+            return "La colonia solo puede contener letras, números, espacios, puntos y guiones.";
+        }
+        if (!value(address, "cp").matches("[0-9]{5}")) {
+            return "El código postal debe contener cinco números.";
+        }
+        if (value(address, "ciudad").length() < 2) {
+            return "La ciudad debe tener al menos dos caracteres.";
+        }
+        String estado = value(address, "estado");
+        if (estado.length() < 2 || !estado.matches("[\\p{L} .'-]+")) {
+            return "El estado solo puede contener letras, espacios y guiones.";
+        }
+        return null;
     }
 
     private String value(JsonNode object, String field) {

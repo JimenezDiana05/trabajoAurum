@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { forkJoin, map } from 'rxjs';
+import { catchError, forkJoin, map, Observable, shareReplay, throwError, timeout } from 'rxjs';
 import { environment } from '../../environments/environment';
 
 export interface Producto {
@@ -33,10 +33,24 @@ export interface NuevoProducto {
   imagen: string;
 }
 
+interface ProductoApi {
+  id_producto: number;
+  id_categoria: number;
+  nombre: string;
+  descripcion: string;
+  precio: number;
+  peso: number;
+  material: string;
+  imagen: string | null;
+  stock: number;
+}
+
 export interface DetalleVenta {
   idDetalle: string;
   idPedido: string;
   idProducto: string;
+  nombreProducto: string;
+  cantidad: number;
   cliente: string;
   fecha: string;
   precioTotal: number;
@@ -156,6 +170,7 @@ export class ApiService {
   private http = inject(HttpClient);
 
   private readonly url = environment.apiUrl.replace(/\/+$/, '');
+  private categoriasEnCache?: Observable<CategoriaApi[]>;
 
   private readonly imageByCategory: Record<string, string> = {
     anillos: 'https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=800&q=85',
@@ -165,47 +180,81 @@ export class ApiService {
     pendientes: 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=800&q=85'
   };
 
-  categorias = () =>
-    this.http.get<CategoriaApi[]>(`${this.url}/categorias`);
+  private productosApi = () =>
+    this.http.get<ProductoApi[]>(`${this.url}/productos`).pipe(
+      timeout({ first: 15_000 })
+    );
+
+  private mapProducto(producto: ProductoApi, categorias: CategoriaApi[]): Producto {
+    const categoria = categorias.find(
+      item => item.id_categoria === producto.id_categoria
+    )?.nombre ?? 'Joyería';
+    const urlImagen = producto.imagen ?? '';
+    const imagen = /^https?:\/\//i.test(urlImagen)
+      ? urlImagen
+      : this.imageByCategory[categoria.toLocaleLowerCase('es')] ??
+        'https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=800&q=85';
+
+    return {
+      idProducto: String(producto.id_producto),
+      nombre: producto.nombre,
+      categoria,
+      descripcion: producto.descripcion,
+      precio: producto.precio,
+      peso: producto.peso,
+      material: producto.material,
+      imagen,
+      stock: producto.stock
+    };
+  }
+
+  categorias = (): Observable<CategoriaApi[]> => {
+    if (!this.categoriasEnCache) {
+      this.categoriasEnCache = this.http.get<CategoriaApi[]>(`${this.url}/categorias`).pipe(
+        timeout({ first: 15_000 }),
+        shareReplay({ bufferSize: 1, refCount: false }),
+        catchError(error => {
+          this.categoriasEnCache = undefined;
+          return throwError(() => error);
+        })
+      );
+    }
+    return this.categoriasEnCache;
+  };
 
   productos = () =>
     forkJoin({
-      productos: this.http.get<Array<{
-        id_producto: number;
-        id_categoria: number;
-        nombre: string;
-        descripcion: string;
-        precio: number;
-        peso: number;
-        material: string;
-        imagen: string;
-        stock: number;
-      }>>(`${this.url}/productos`),
+      productos: this.productosApi(),
       categorias: this.categorias()
     }).pipe(
+      timeout({ first: 15_000 }),
       map(({ productos, categorias }) =>
-        productos.map(producto => {
-          const categoria = categorias.find(
-            item => item.id_categoria === producto.id_categoria
-          )?.nombre ?? 'Joyería';
-          const imagen = /^https?:\/\//i.test(producto.imagen ?? '')
-            ? producto.imagen
-            : this.imageByCategory[categoria.toLocaleLowerCase('es')] ??
-              'https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=800&q=85';
-
-          return {
-            idProducto: String(producto.id_producto),
-            nombre: producto.nombre,
-            categoria,
-            descripcion: producto.descripcion,
-            precio: producto.precio,
-            peso: producto.peso,
-            material: producto.material,
-            imagen,
-            stock: producto.stock
-          };
-        })
+        productos.map(producto => this.mapProducto(producto, categorias))
       )
+    );
+
+  productoCliente = (id: string) =>
+    forkJoin({
+      producto: this.http.get<ProductoApi>(
+        `${this.url}/productos?id=${encodeURIComponent(id)}`
+      ),
+      categorias: this.categorias()
+    }).pipe(
+      timeout({ first: 15_000 }),
+      map(({ producto, categorias }) => {
+        const item = this.mapProducto(producto, categorias);
+        return {
+          id: item.idProducto,
+          nombre: item.nombre,
+          categoria: item.categoria,
+          descripcion: item.descripcion,
+          precio: item.precio,
+          peso: item.peso,
+          material: item.material,
+          imagen: item.imagen ?? '',
+          stock: item.stock
+        } satisfies ProductoCliente;
+      })
     );
 
   crearProducto = (producto: NuevoProducto) =>
@@ -228,33 +277,51 @@ export class ApiService {
       pagos: this.http.get<Array<{
         id_pedido: number;
         tipo: string;
-      }>>(`${this.url}/pagos`)
+      }>>(`${this.url}/pagos`),
+      productos: this.productosApi()
     }).pipe(
-      map(({ pedidos, detalles, clientes, pagos }) => {
+      timeout({ first: 15_000 }),
+      map(({ pedidos, detalles, clientes, pagos, productos }) => {
         const pedidosPorId = new Map(pedidos.map(pedido => [pedido.id_pedido, pedido]));
         const clientesPorId = new Map(clientes.map(cliente => [cliente.id_cliente, cliente]));
         const pagosPorPedido = new Map(pagos.map(pago => [pago.id_pedido, pago]));
+        const productosPorId = new Map(productos.map(producto => [
+          producto.id_producto,
+          producto.nombre
+        ]));
+        const ventasPorPedidoProducto = new Map<string, DetalleVenta>();
 
-        return detalles.flatMap(detalle => {
+        for (const detalle of detalles) {
           const pedido = pedidosPorId.get(detalle.id_pedido);
-          if (!pedido) return [];
+          if (!pedido) continue;
 
           const cliente = clientesPorId.get(pedido.id_cliente);
           const nombreCliente = cliente
             ? [cliente.nombre, cliente.apellido_paterno, cliente.apellido_materno]
                 .filter(Boolean).join(' ')
             : `Cliente #${pedido.id_cliente}`;
-
-          return [{
+          const key = `${detalle.id_pedido}:${detalle.id_producto}`;
+          const ventaExistente = ventasPorPedidoProducto.get(key);
+          if (ventaExistente) {
+            ventaExistente.cantidad += 1;
+            ventaExistente.precioTotal += Number(detalle.precio);
+            continue;
+          }
+          ventasPorPedidoProducto.set(key, {
             idDetalle: String(detalle.id_detalle),
             idPedido: String(detalle.id_pedido),
             idProducto: String(detalle.id_producto),
+            nombreProducto: productosPorId.get(detalle.id_producto) ??
+              `Producto #${detalle.id_producto}`,
+            cantidad: 1,
             cliente: nombreCliente,
             fecha: pedido.fecha_pedido,
             precioTotal: Number(detalle.precio),
             tipoPago: pagosPorPedido.get(detalle.id_pedido)?.tipo ?? 'Pendiente'
-          }];
-        });
+          });
+        }
+
+        return [...ventasPorPedidoProducto.values()];
       })
     );
 
@@ -308,9 +375,34 @@ export class ApiService {
       pedidos: this.http.get<Array<{
         id_pedido: number;
         id_direccion: number;
-      }>>(`${this.url}/pedidos`)
+      }>>(`${this.url}/pedidos`),
+      detalles: this.http.get<Array<{
+        id_pedido: number;
+        id_producto: number;
+      }>>(`${this.url}/detalles-pedido`),
+      productos: this.productosApi()
     }).pipe(
-      map(({ envios, pedidos }) => {
+      timeout({ first: 15_000 }),
+      map(({ envios, pedidos, detalles, productos }) => {
+        const nombreProductoPorId = new Map(productos.map(producto => [
+          producto.id_producto,
+          producto.nombre
+        ]));
+        const cantidadesPorPedido = new Map<number, Map<number, number>>();
+        for (const detalle of detalles) {
+          const cantidades = cantidadesPorPedido.get(detalle.id_pedido) ?? new Map<number, number>();
+          cantidades.set(detalle.id_producto, (cantidades.get(detalle.id_producto) ?? 0) + 1);
+          cantidadesPorPedido.set(detalle.id_pedido, cantidades);
+        }
+        const resumenPedido = (idPedido: number) => {
+          const cantidades = cantidadesPorPedido.get(idPedido);
+          if (!cantidades?.size) return `Pedido ${idPedido}`;
+          return [...cantidades.entries()]
+            .map(([idProducto, cantidad]) =>
+              `${nombreProductoPorId.get(idProducto) ?? `Producto #${idProducto}`} x ${cantidad}`
+            )
+            .join(', ');
+        };
         const pedidoIdsConEnvio = new Set(envios.map(envio => envio.id_pedido));
         const resultado: Envio[] = envios.map(envio => {
           const estado: EstadoEnvio = envio.estado ?? (
@@ -326,7 +418,7 @@ export class ApiService {
             tieneEnvio: true,
             idDireccion: String(envio.id_direccion),
             paqueteria: envio.empresa ?? 'Sin paquetería',
-            producto: `Pedido ${envio.id_pedido}`,
+            producto: resumenPedido(envio.id_pedido),
             ciudad: `Dirección ${envio.id_direccion}`,
             guia: envio.num_pedido ?? 'Pendiente',
             fechaEnvio: envio.fecha_envio,
@@ -343,7 +435,7 @@ export class ApiService {
             tieneEnvio: false,
             idDireccion: String(pedido.id_direccion),
             paqueteria: 'Pendiente',
-            producto: `Pedido ${pedido.id_pedido}`,
+            producto: resumenPedido(pedido.id_pedido),
             ciudad: `Dirección ${pedido.id_direccion}`,
             guia: 'Pendiente',
             fechaEnvio: null,

@@ -87,6 +87,11 @@ describe('ShipmentsComponent', () => {
     select.dispatchEvent(new Event('change', { bubbles: true }));
     fixture.detectChanges();
 
+    expect(envioCreado).toBeUndefined();
+    const updateButton = fixture.nativeElement.querySelector('.update-state') as HTMLButtonElement;
+    updateButton.click();
+    fixture.detectChanges();
+
     expect(envioCreado).toEqual({
       id_pedido: 21,
       id_direccion: 9,
@@ -120,6 +125,12 @@ describe('ShipmentsComponent', () => {
     ) as HTMLSelectElement;
     select.value = 'EN_REPARTO';
     select.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+
+    expect(envioActualizado).toBeUndefined();
+    const updateButton = fixture.nativeElement.querySelector('.update-state') as HTMLButtonElement;
+    updateButton.click();
+    fixture.detectChanges();
 
     expect(envioActualizado).toEqual({
       id: '32',

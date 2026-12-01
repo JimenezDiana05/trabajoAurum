@@ -9,7 +9,7 @@ import { ApiService, DetalleVenta, mensajeErrorApi } from '../core/api.service';
     <div class="head"><div><div class="eyebrow">Actividad comercial</div><h1>Ventas</h1></div>
       <p>Revisa el desempeño diario y el detalle de cada transacción registrada.</p></div>
     <div class="stats">
-      <div class="card stat"><span class="ico">▥</span><div><span class="eyebrow">Ventas de hoy</span><b>{{totalHoy() | currency:'MXN':'symbol-narrow':'1.0-0'}} MXN</b><small>{{hoy().length}} pedidos registrados</small></div></div>
+      <div class="card stat"><span class="ico">▥</span><div><span class="eyebrow">Ventas de hoy</span><b>{{totalHoy() | currency:'MXN':'symbol-narrow':'1.0-0'}} MXN</b><small>{{pedidosHoy()}} pedidos registrados</small></div></div>
       <div class="card stat"><span class="ico">▢</span><div><span class="eyebrow">Transacciones</span><b>{{transacciones()}}</b><small>Total registradas</small></div></div>
       <div class="card stat"><span class="ico">☺</span><div><span class="eyebrow">Nuevos clientes</span><b>{{clientes()}}</b><small>Clientes únicos</small></div></div>
     </div>
@@ -27,9 +27,10 @@ import { ApiService, DetalleVenta, mensajeErrorApi } from '../core/api.service';
         <p role="status" style="padding:0 28px 20px">Cargando ventas…</p>
       } @else if (!errorCarga()) {
         <div class="tbl-wrap"><table class="sales-table">
-          <tr><th>ID detalle</th><th>ID pedido</th><th>ID producto</th><th>Cliente</th><th>Fecha</th><th>Precio total</th><th>Tipo de pago</th></tr>
-          @for (v of ventas(); track v.idDetalle) {
-            <tr><td class="id">{{v.idDetalle}}</td><td>{{v.idPedido}}</td><td>{{v.idProducto}}</td><td><b>{{v.cliente}}</b></td>
+          <tr><th>Pedido</th><th>Producto</th><th>Cantidad</th><th>Cliente</th><th>Fecha</th><th>Total</th><th>Tipo de pago</th></tr>
+          @for (v of ventas(); track v.idPedido + '-' + v.idProducto) {
+            <tr><td class="id">{{v.idPedido}}</td><td><b>{{v.nombreProducto}}</b><small class="product-id">ID {{v.idProducto}}</small></td>
+              <td>{{v.cantidad}}</td><td><b>{{v.cliente}}</b></td>
               <td>{{v.fecha | date:'d MMM · HH:mm'}}</td><td><b>{{v.precioTotal | currency:'MXN':'symbol-narrow':'1.0-0'}}</b></td>
               <td><span class="pill">{{v.tipoPago}}</span></td></tr>
           } @empty {
@@ -44,6 +45,7 @@ import { ApiService, DetalleVenta, mensajeErrorApi } from '../core/api.service';
     .sales-table{min-width:760px}
     .retry{margin-left:10px;padding:8px 12px;border:1px solid var(--line);background:#fff;cursor:pointer}
     .empty{text-align:center;padding:24px;color:var(--mute)}
+    .product-id{display:block;color:var(--mute);font-size:11px;margin-top:3px}
     @media(max-width:900px){
       .page{padding:40px 5%}
       .head h1{font-size:clamp(48px,8vw,64px)}
@@ -73,6 +75,7 @@ export class SalesComponent {
   hoy = computed(() => this.ventas().filter(v => new Date(v.fecha).toDateString() === new Date().toDateString()));
   totalHoy = computed(() => this.hoy().reduce((s, v) => s + v.precioTotal, 0));
   clientes = computed(() => new Set(this.hoy().map(v => v.cliente)).size);
+  pedidosHoy = computed(() => new Set(this.hoy().map(venta => venta.idPedido)).size);
   transacciones = computed(() => new Set(this.ventas().map(venta => venta.idPedido)).size);
 
   constructor() {

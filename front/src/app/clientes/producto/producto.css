@@ -39,6 +39,7 @@
 .product-add { width: 100%; min-height: 48px; border: 0; background: #24231f; color: #fff; cursor: pointer; font-size: 8px; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; transition: background .2s; }
 .product-add:hover { background: #45433d; }
 .product-add-status { min-height: 13px; margin: 8px 0 0; color: #64815b; font-size: 8px; text-align: center; }
+.product-retry { margin-left: 8px; border: 0; background: transparent; color: inherit; text-decoration: underline; cursor: pointer; }
 .product-assurance { margin: 13px 0 0; color: #8c8981; font-size: 7px; letter-spacing: .08em; text-align: center; text-transform: uppercase; }
 
 @media(max-width:850px) {
