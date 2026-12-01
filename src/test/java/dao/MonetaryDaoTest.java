@@ -29,6 +29,23 @@ class MonetaryDaoTest {
     }
 
     @Test
+    void mapsNumericStringOrderTotalsWithoutEncryptionConfiguration() throws Exception {
+        try (Connection connection = DriverManager.getConnection("jdbc:h2:mem:pedido-total-string");
+                Statement statement = connection.createStatement()) {
+            statement.execute("CREATE TABLE pedido ("
+                    + "id_pedido INT, id_cliente INT, id_direccion INT, "
+                    + "fecha_pedido TIMESTAMP, total VARCHAR(40))");
+            statement.execute("INSERT INTO pedido VALUES "
+                    + "(8, 3, 5, TIMESTAMP '2026-12-01 10:00:00', '2499.50')");
+
+            try (ResultSet result = statement.executeQuery("SELECT * FROM pedido")) {
+                result.next();
+                assertEquals(new BigDecimal("2499.50"), new pedidoDAO().mapear(result).getTotal());
+            }
+        }
+    }
+
+    @Test
     void mapsNumericPaymentAmountsWithoutEncryptionConfiguration() throws Exception {
         try (Connection connection = DriverManager.getConnection("jdbc:h2:mem:pago-monto");
                 Statement statement = connection.createStatement()) {
