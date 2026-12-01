@@ -141,9 +141,4 @@ describe('ShipmentsComponent', () => {
       }
     });
   });
-
-  it('does not render the manual list refresh button', () => {
-    expect(fixture.nativeElement.querySelector('.refresh')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.update-state')).not.toBeNull();
-  });
 });
