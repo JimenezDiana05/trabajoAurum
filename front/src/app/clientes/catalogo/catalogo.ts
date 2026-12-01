@@ -1,6 +1,7 @@
 import { Component, AfterViewInit, OnDestroy, ViewEncapsulation, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService, ProductoCliente, mensajeErrorApi } from '../../core/api.service';
+import { map, timeout } from 'rxjs';
 
 interface CartItem {
   id: string;
@@ -61,8 +62,12 @@ export class Catalogo implements AfterViewInit, OnDestroy {
     const tabs = [...document.querySelectorAll<HTMLButtonElement>('.category-tab')];
     const count = document.querySelector<HTMLElement>('.result-count');
     const noResults = document.querySelector<HTMLElement>('.no-results');
+    const retryButton = document.querySelector<HTMLButtonElement>('.catalog-retry');
 
-    if (!menu || !cart || !menuToggle || !cartItemsElement || products.length === 0) return;
+    if (!menu || !cart || !menuToggle || !cartItemsElement || products.length === 0) {
+      if (catalogStatus) catalogStatus.textContent = 'No se pudo inicializar la vista del catálogo.';
+      return;
+    }
 
     const money = new Intl.NumberFormat('es-MX', {
       style: 'currency',
@@ -479,28 +484,43 @@ export class Catalogo implements AfterViewInit, OnDestroy {
 
     renderCart();
     setCategory(activeCategory, false);
-    productGrid?.replaceChildren();
-    products = [];
-    this.api.catalogoCliente().subscribe({
-      next: catalog => {
-        if (!productGrid || !productTemplate) {
-          if (catalogStatus) catalogStatus.textContent = 'No se encontró el espacio para mostrar el catálogo.';
-          return;
-        }
-        products = catalog.map(createCard);
-        productGrid.replaceChildren(...products);
-        if (catalogStatus) catalogStatus.textContent = products.length ? '' : 'No hay productos disponibles.';
-        applyFilters();
-        renderCart();
-      },
-      error: error => {
-        productGrid?.replaceChildren();
-        products = [];
-        if (catalogStatus) catalogStatus.textContent =
-          mensajeErrorApi(error, 'No se pudo cargar el catálogo. Intenta nuevamente más tarde.');
-        applyFilters();
+    const loadCatalog = () => {
+      if (!productGrid || !productTemplate) {
+        if (catalogStatus) catalogStatus.textContent = 'No se encontró el espacio para mostrar el catálogo.';
+        return;
       }
-    });
+
+      productGrid.replaceChildren();
+      products = [];
+      if (catalogStatus) catalogStatus.textContent = 'Cargando catálogo…';
+      if (count) count.textContent = 'Cargando catálogo…';
+      if (noResults) noResults.hidden = true;
+      if (retryButton) retryButton.hidden = true;
+
+      this.api.catalogoCliente().pipe(
+        timeout({ first: 45000 }),
+        map(catalog => catalog.map(createCard))
+      ).subscribe({
+        next: cards => {
+          products = cards;
+          productGrid.replaceChildren(...products);
+          if (catalogStatus) catalogStatus.textContent = products.length ? '' : 'No hay productos disponibles.';
+          applyFilters();
+          renderCart();
+        },
+        error: error => {
+          productGrid.replaceChildren();
+          products = [];
+          if (catalogStatus) catalogStatus.textContent =
+            mensajeErrorApi(error, 'No se pudo cargar el catálogo. Comprueba tu conexión e intenta de nuevo.');
+          if (retryButton) retryButton.hidden = false;
+          applyFilters();
+          if (noResults) noResults.hidden = true;
+        }
+      });
+    };
+    retryButton?.addEventListener('click', loadCatalog);
+    loadCatalog();
   }
 
   ngOnDestroy(): void {

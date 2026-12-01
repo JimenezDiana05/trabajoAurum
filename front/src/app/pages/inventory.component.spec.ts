@@ -11,7 +11,10 @@ describe('InventoryComponent', () => {
   let productoGuardado: NuevoProducto | undefined;
 
   const categorias: CategoriaApi[] = [
-    { id_categoria: 1, nombre: 'Anillos', descripcion: '' }
+    { id_categoria: 1, nombre: 'Anillos', descripcion: '' },
+    { id_categoria: 2, nombre: 'Pulseras', descripcion: '' },
+    { id_categoria: 3, nombre: 'Collares', descripcion: '' },
+    { id_categoria: 4, nombre: 'Dijes', descripcion: '' }
   ];
 
   beforeEach(async () => {
@@ -62,6 +65,22 @@ describe('InventoryComponent', () => {
     expect(productoGuardado).toEqual(expectedProduct);
     expect(componente.mensaje()).toBe('Producto registrado correctamente.');
     expect(componente.productos()).toEqual([]);
+  });
+
+  it('offers the four catalog categories in the selector', () => {
+    componente.formularioVisible.set(true);
+    fixture.detectChanges();
+
+    const options = Array.from(
+      fixture.nativeElement.querySelectorAll(
+        'select[name="id_categoria"] option'
+      ) as NodeListOf<HTMLOptionElement>
+    ).map(option => option.textContent?.trim());
+
+    expect(options).toContain('Anillos');
+    expect(options).toContain('Pulseras');
+    expect(options).toContain('Collares');
+    expect(options).toContain('Dijes');
   });
 
   it('does not send a product with a non-positive price', async () => {

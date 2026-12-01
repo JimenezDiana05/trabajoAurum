@@ -47,7 +47,7 @@ import { ApiService, Producto } from '../core/api.service';
 })
 export class HomeComponent {
   private api = inject(ApiService);
-  cats = ['Todos', 'Anillos', 'Pulseras', 'Collares'];
+  cats = ['Todos', 'Anillos', 'Pulseras', 'Collares', 'Dijes'];
   cat = signal('Todos'); orden = signal<'asc'|'desc'>('asc');
   productos = signal<Producto[]>([]); cargando = signal(true); error = signal(false);
   favs = signal(new Set<string>());
