@@ -1,8 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Servlet.java to edit this template
- */
-
 
 package servlets;
 
@@ -133,9 +128,12 @@ public class PagoServlet extends HttpServlet {
             try {
                 List<pago> pagos = dao.listar();
                 mapper.writeValue(response.getWriter(), pagos);
-            } catch (SQLException error) {
+
+            } catch (Exception error) {
                 System.err.println("Error al listar pagos: " + error.getMessage());
-                response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+                error.printStackTrace();
+
+                response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
                 mapper.writeValue(response.getWriter(),
                         Map.of("mensaje", "No se pudieron cargar los pagos."));
             }
@@ -152,14 +150,12 @@ public class PagoServlet extends HttpServlet {
 
         try {
             pago p = mapper.readValue(request.getInputStream(), pago.class);
-            
+
             System.out.println("PASO 1: POST recibido");
-            
 
             String error = validarPago(p, 0);
-            
-            
-System.out.println("PASO 2: Validación terminada");
+
+            System.out.println("PASO 2: Validación terminada");
 
             if (error != null) {
                 response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
@@ -167,7 +163,7 @@ System.out.println("PASO 2: Validación terminada");
                         Map.of("mensaje", error));
                 return;
             }
-            
+
             System.out.println("PASO 3: Intentando insertar pago");
 
             if (dao.insertar(p)) {
@@ -185,15 +181,16 @@ System.out.println("PASO 2: Validación terminada");
             response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
             mapper.writeValue(response.getWriter(),
                     Map.of("mensaje", "No se pudo validar el pago."));
+
         } catch (Exception e) {
             e.printStackTrace();
 
-    System.out.println("ERROR EN POST PAGO: " + e.getMessage());
+            System.out.println("ERROR EN POST PAGO: " + e.getMessage());
 
-    response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-    mapper.writeValue(response.getWriter(),
-            Map.of("mensaje", "Error al registrar el pago: " + e.getMessage()));
-}
+            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            mapper.writeValue(response.getWriter(),
+                    Map.of("mensaje", "Error al registrar el pago: " + e.getMessage()));
+        }
     }
 
     // PATCH: modificar solamente los datos enviados.
@@ -249,6 +246,7 @@ System.out.println("PASO 2: Validación terminada");
             response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
             mapper.writeValue(response.getWriter(),
                     Map.of("mensaje", "No se pudo validar el pago."));
+
         } catch (Exception e) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             mapper.writeValue(response.getWriter(),
@@ -308,6 +306,7 @@ System.out.println("PASO 2: Validación terminada");
             response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
             mapper.writeValue(response.getWriter(),
                     Map.of("mensaje", "No se pudo validar el pago."));
+
         } catch (Exception e) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             mapper.writeValue(response.getWriter(),
@@ -354,4 +353,3 @@ System.out.println("PASO 2: Validación terminada");
         }
     }
 }
-
