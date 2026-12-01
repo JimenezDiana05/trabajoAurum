@@ -12,7 +12,6 @@ package dao;
 
 import conexion.conexion;
 import modelo.pago;
-import Componentes.Encriptacion;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -35,8 +34,7 @@ public class pagoDAO {
                 ps.setInt(1, objeto.getId_pedido());
                 ps.setTimestamp(2, Timestamp.valueOf(objeto.getFecha_pago()));
 
-                // Encriptar el monto antes de guardarlo.
-                ps.setString(3, Encriptacion.encriptar(objeto.getMonto()));
+                ps.setBigDecimal(3, objeto.getMonto());
 
                 ps.setString(4, objeto.getTipo());
 
@@ -101,8 +99,7 @@ public class pagoDAO {
                 ps.setInt(1, objeto.getId_pedido());
                 ps.setTimestamp(2, Timestamp.valueOf(objeto.getFecha_pago()));
 
-                // Encriptar el nuevo monto antes de actualizarlo.
-                ps.setString(3, Encriptacion.encriptar(objeto.getMonto()));
+                ps.setBigDecimal(3, objeto.getMonto());
 
                 ps.setString(4, objeto.getTipo());
                 ps.setInt(5, objeto.getId_pago());
@@ -134,8 +131,7 @@ public class pagoDAO {
         }
     }
 
-    // MAPEAR y desencriptar el monto recuperado de la base de datos.
-    private pago mapear(ResultSet rs) throws SQLException {
+    pago mapear(ResultSet rs) throws SQLException {
         pago objeto = new pago();
 
         objeto.setId_pago(rs.getInt("id_pago"));
@@ -146,10 +142,7 @@ public class pagoDAO {
             ts_fecha_pago == null ? null : ts_fecha_pago.toLocalDateTime()
         );
 
-        // Recuperar el monto original.
-        objeto.setMonto(
-            Encriptacion.desencriptar(rs.getString("monto"))
-        );
+        objeto.setMonto(rs.getBigDecimal("monto"));
 
         objeto.setTipo(rs.getString("tipo"));
 

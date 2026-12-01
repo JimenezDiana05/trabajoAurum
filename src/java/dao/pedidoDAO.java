@@ -12,7 +12,6 @@ package dao;
 
 import conexion.conexion;
 import modelo.pedido;
-import Componentes.Encriptacion;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -36,8 +35,7 @@ public class pedidoDAO {
                 ps.setInt(2, objeto.getId_direccion());
                 ps.setTimestamp(3, Timestamp.valueOf(objeto.getFecha_pedido()));
 
-                // Encriptar el total antes de guardarlo.
-                ps.setString(4, Encriptacion.encriptar(objeto.getTotal()));
+                ps.setBigDecimal(4, objeto.getTotal());
 
                 return ps.executeUpdate() > 0;
             }
@@ -101,8 +99,7 @@ public class pedidoDAO {
                 ps.setInt(2, objeto.getId_direccion());
                 ps.setTimestamp(3, Timestamp.valueOf(objeto.getFecha_pedido()));
 
-                // Encriptar el nuevo total antes de actualizarlo.
-                ps.setString(4, Encriptacion.encriptar(objeto.getTotal()));
+                ps.setBigDecimal(4, objeto.getTotal());
 
                 ps.setInt(5, objeto.getId_pedido());
 
@@ -133,8 +130,7 @@ public class pedidoDAO {
         }
     }
 
-    // MAPEAR y desencriptar el total recuperado de la base de datos.
-    private pedido mapear(ResultSet rs) throws SQLException {
+    pedido mapear(ResultSet rs) throws SQLException {
         pedido objeto = new pedido();
 
         objeto.setId_pedido(rs.getInt("id_pedido"));
@@ -146,10 +142,7 @@ public class pedidoDAO {
             ts_fecha_pedido == null ? null : ts_fecha_pedido.toLocalDateTime()
         );
 
-        // Recuperar el total original.
-        objeto.setTotal(
-            Encriptacion.desencriptar(rs.getString("total"))
-        );
+        objeto.setTotal(rs.getBigDecimal("total"));
 
         return objeto;
     }
