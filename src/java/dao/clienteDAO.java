@@ -46,7 +46,7 @@ public class clienteDAO {
     }
 
     // LISTAR TODOS LOS CLIENTES
-    public List<cliente> listar() {
+    public List<cliente> listar() throws SQLException {
 
         List<cliente> lista = new ArrayList<>();
 
@@ -70,8 +70,6 @@ public class clienteDAO {
                 lista.add(c);
             }
 
-        } catch (SQLException e) {
-            System.out.println("Error al listar clientes: " + e.getMessage());
         }
 
         return lista;

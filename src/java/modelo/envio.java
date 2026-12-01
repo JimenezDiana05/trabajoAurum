@@ -20,6 +20,7 @@ public class envio {
     private String empresa;
     private String num_pedido;
     private LocalDateTime fecha_entrega;
+    private String estado;
 
     public envio() {
     }
@@ -90,5 +91,13 @@ public class envio {
 
     public void setFecha_entrega(LocalDateTime fecha_entrega) {
         this.fecha_entrega = fecha_entrega;
+    }
+
+    public String getEstado() {
+        return estado;
+    }
+
+    public void setEstado(String estado) {
+        this.estado = estado;
     }
 }

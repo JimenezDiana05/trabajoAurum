@@ -1,5 +1,6 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
+import { TimeoutError, timeout } from 'rxjs';
 import { ApiService, ClienteApi, mensajeErrorApi } from '../core/api.service';
 
 type DatosPerfil = Omit<ClienteApi, 'id_cliente'>;
@@ -104,7 +105,7 @@ export class AdminProfileComponent implements OnInit {
     this.perfilCargado = false;
     this.error = false;
     this.mensaje = 'Cargando tu perfil…';
-    this.api.perfilAdministrador().subscribe({
+    this.api.perfilAdministrador().pipe(timeout({ first: 15000 })).subscribe({
       next: profile => {
         this.perfil = this.datosPerfil(profile);
         this.correoOriginal = profile.correo;
@@ -112,9 +113,12 @@ export class AdminProfileComponent implements OnInit {
         this.cargando = false;
         this.error = false;
         this.mensaje = '';
+        this.notificarPerfilActualizado(profile);
       },
       error: error => {
-        this.mensaje = mensajeErrorApi(error, 'No se pudo cargar tu perfil.');
+        this.mensaje = error instanceof TimeoutError
+          ? 'El servidor tardó demasiado en responder. Intenta cargar el perfil nuevamente.'
+          : mensajeErrorApi(error, 'No se pudo cargar tu perfil.');
         this.cargando = false;
         this.error = true;
       }
@@ -148,7 +152,7 @@ export class AdminProfileComponent implements OnInit {
         this.mensaje = 'Tu perfil se guardó correctamente.';
         this.guardando = false;
         this.error = false;
-        window.dispatchEvent(new Event('aurum-profile-updated'));
+        this.notificarPerfilActualizado(profile);
       },
       error: error => {
         this.mensaje = mensajeErrorApi(error, 'No se pudo guardar tu perfil.');
@@ -166,5 +170,11 @@ export class AdminProfileComponent implements OnInit {
       telefono: profile.telefono ?? '',
       correo: profile.correo
     };
+  }
+
+  private notificarPerfilActualizado(profile: ClienteApi): void {
+    window.dispatchEvent(new CustomEvent<ClienteApi>('aurum-profile-updated', {
+      detail: profile
+    }));
   }
 }

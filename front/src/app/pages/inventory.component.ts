@@ -30,7 +30,11 @@ import {
           <button type="button" class="btn secondary" (click)="nuevo()">Cerrar</button>
         </div>
         @if (errorCategorias()) {
-          <p class="form-message is-error" role="alert">{{errorCategorias()}}</p>
+          <p class="form-message is-error" role="alert">{{errorCategorias()}}
+            <button type="button" class="btn secondary" (click)="cargarCategorias()">Reintentar</button>
+          </p>
+        } @else if (cargandoCategorias()) {
+          <p class="form-message" role="status">Cargando categorías…</p>
         } @else if (categoriasDisponibles().length === 0) {
           <p class="form-message is-error" role="status">No hay categorías disponibles para asignar al producto.</p>
         }
@@ -95,7 +99,10 @@ import {
               }
             </label>
             <label class="wide">URL de imagen (opcional)
-              <input name="imagen" type="url" pattern="https?://.+" [(ngModel)]="nuevoProducto.imagen" placeholder="https://...">
+              <input name="imagen" #imagen="ngModel" type="url" pattern="https?://.+" [(ngModel)]="nuevoProducto.imagen" placeholder="https://...">
+              @if (imagen.touched && imagen.invalid) {
+                <small class="field-error" role="alert">La URL es opcional; si agregas una, debe comenzar con http:// o https://.</small>
+              }
             </label>
           </div>
           @if (mensaje()) {
@@ -120,7 +127,9 @@ import {
         </div>
       </div>
       @if (errorCarga()) {
-        <p class="table-message is-error" role="alert">{{errorCarga()}}</p>
+        <p class="table-message is-error" role="alert">{{errorCarga()}}
+          <button type="button" class="btn secondary" (click)="cargarProductos()">Reintentar</button>
+        </p>
       } @else if (cargando()) {
         <p class="table-message" role="status">Cargando inventario…</p>
       } @else {
@@ -165,6 +174,7 @@ import {
     .table-message{padding:0 28px 20px}
     .btn{border:1px solid var(--line);padding:12px 18px;cursor:pointer;background:#fff;color:var(--ink)}
     .btn.gold{background:var(--gold);border-color:var(--gold);color:#fff}
+    .btn.secondary{margin-left:10px}
     .btn:disabled{opacity:.55;cursor:not-allowed}
     @media(max-width:900px){
       .page{padding:40px 5%}
@@ -200,6 +210,7 @@ export class InventoryComponent {
   readonly formularioVisible = signal(false);
   readonly guardando = signal(false);
   readonly cargando = signal(true);
+  readonly cargandoCategorias = signal(true);
   readonly errorCarga = signal('');
   readonly errorCategorias = signal('');
   readonly mensaje = signal('');
@@ -220,11 +231,21 @@ export class InventoryComponent {
 
   constructor() {
     this.cargarProductos();
+    this.cargarCategorias();
+  }
+
+  cargarCategorias(): void {
+    this.cargandoCategorias.set(true);
+    this.errorCategorias.set('');
     this.api.categorias().subscribe({
-      next: categorias => this.categoriasDisponibles.set(categorias),
-      error: error => this.errorCategorias.set(
-        mensajeErrorApi(error, 'No se pudieron cargar las categorías.')
-      )
+      next: categorias => {
+        this.categoriasDisponibles.set(categorias);
+        this.cargandoCategorias.set(false);
+      },
+      error: error => {
+        this.errorCategorias.set(mensajeErrorApi(error, 'No se pudieron cargar las categorías.'));
+        this.cargandoCategorias.set(false);
+      }
     });
   }
 
@@ -295,7 +316,7 @@ export class InventoryComponent {
     });
   }
 
-  private cargarProductos(): void {
+  cargarProductos(): void {
     this.cargando.set(true);
     this.errorCarga.set('');
     this.api.productos().subscribe({

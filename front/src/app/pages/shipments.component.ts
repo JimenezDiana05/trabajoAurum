@@ -9,16 +9,29 @@ import { ApiService, DireccionApi, Envio, EstadoEnvio, mensajeErrorApi } from '.
     <div class="head"><div><div class="eyebrow">Logística Aurum</div><h1>Estado de pedidos</h1></div>
       <p>Da seguimiento a cada pieza desde nuestra colección hasta su destino.</p></div>
     <div class="tabs">
-      <button [class.on]="tab()==='transito'" (click)="tab.set('transito')">En tránsito <i>{{transito().length}}</i></button>
-      <button [class.on]="tab()==='entregados'" (click)="tab.set('entregados')">Entregados <i>{{entregados().length}}</i></button></div>
-    @if (errorCarga()) { <p class="state is-error" role="alert">{{errorCarga()}}</p> }
-    @for (e of lista(); track e.idEnvio) {
+      <button [class.on]="tab()==='transito'" (click)="tab.set('transito')">En curso <i>{{transito().length}}</i></button>
+      <button [class.on]="tab()==='entregados'" (click)="tab.set('entregados')">Entregados <i>{{entregados().length}}</i></button>
+      <button class="refresh" type="button" (click)="cargarEnvios()" [disabled]="cargando()">Actualizar</button>
+    </div>
+    @if (cargando()) {
+      <div class="state" role="status">Cargando pedidos y envíos…</div>
+    } @else if (errorCarga()) {
+      <div class="state is-error" role="alert">{{errorCarga()}}
+        <button class="btn" type="button" (click)="cargarEnvios()">Reintentar</button>
+      </div>
+    } @else if (lista().length) {
+      @if (mensajeEstado()) { <p class="state is-success" role="status">{{mensajeEstado()}}</p> }
+      @if (errorEstado()) { <p class="state is-error" role="alert">{{errorEstado()}}</p> }
+      @for (e of lista(); track e.idEnvio) {
       <div class="card row">
-        <div class="side"><div class="circ">⛟</div><small class="id">{{e.idEnvio}}</small></div>
+        <div class="side"><div class="circ">⛟</div><small class="id">{{e.tieneEnvio ? e.idEnvio : 'Pendiente'}}</small></div>
         <div class="mid">
           <span class="eyebrow">Pedido {{e.idPedido}} · {{e.paqueteria}}</span>
           <h3 class="serif">{{e.producto}}</h3>
-          <small style="color:var(--mute)">Dirección {{e.idDireccion}} · Guía {{e.guia}}</small>
+          <small style="color:var(--mute)">
+            {{e.tieneEnvio ? 'Dirección ' + e.idDireccion : 'Sin registro de envío · Dirección ' + e.idDireccion}}
+            · Guía {{e.guia}}
+          </small>
           <div class="steps">@for (s of pasos; track s.k; let i = $index) {
             <div [class.done]="i <= idx(e.estado)"><span class="dot"></span><small>{{s.l}}</small></div>}</div>
         </div>
@@ -26,10 +39,26 @@ import { ApiService, DireccionApi, Envio, EstadoEnvio, mensajeErrorApi } from '.
           <span class="badge">{{label(e.estado)}}</span>
           <div class="kv"><small>Fecha de envío</small><span>{{e.fechaEnvio | date:'d MMM y'}}</span></div>
           <div class="kv"><small>ID dirección</small><span>{{e.idDireccion}}</span></div>
+          <label class="state-editor">Actualizar estado
+            <select [value]="e.estado" [disabled]="estadoGuardando() === e.idEnvio"
+              [attr.aria-label]="'Actualizar estado del pedido ' + e.idPedido"
+              (change)="cambiarEstado(e, $event)">
+              @if (e.estado === 'PEDIDO_CONFIRMADO') {
+                <option value="PEDIDO_CONFIRMADO">Pedido confirmado</option>
+              }
+              <option value="PROCESANDO">En bodega</option>
+              <option value="EN_TRANSITO">En tránsito</option>
+              <option value="EN_REPARTO">En reparto</option>
+              <option value="ENTREGADO">Entregado</option>
+            </select>
+          </label>
+          @if (estadoGuardando() === e.idEnvio) { <small role="status">Guardando estado…</small> }
           <button class="btn" (click)="verDetalles(e)">👁 Ver detalles</button>
         </div>
       </div>}
-    @if (!lista().length && !errorCarga()) { <div class="state">Sin pedidos en esta sección.</div> }
+    } @else {
+      <div class="state">Sin pedidos en esta sección.</div>
+    }
     @if (detalleSeleccionado(); as envio) {
       <section class="card shipment-details" role="dialog" aria-modal="true" aria-labelledby="shipment-details-title">
         <div class="section-heading">
@@ -58,6 +87,8 @@ import { ApiService, DireccionApi, Envio, EstadoEnvio, mensajeErrorApi } from '.
   </div>`,
   styles: [`
     .tabs i{background:var(--sel);border-radius:50%;padding:3px 8px;font-size:11px;font-style:normal;margin-left:8px}
+    .tabs .refresh{margin-left:auto;background:#fff;border:1px solid var(--line);padding:10px 16px;cursor:pointer}
+    .tabs .refresh:disabled{opacity:.55;cursor:not-allowed}
     .row{display:grid;grid-template-columns:138px 1fr 270px;margin-top:16px}
     .side{background:var(--soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
     .circ{width:62px;height:62px;border:1px solid var(--gold);border-radius:50%;display:grid;place-items:center;color:var(--gold);font-size:24px}
@@ -79,6 +110,10 @@ import { ApiService, DireccionApi, Envio, EstadoEnvio, mensajeErrorApi } from '.
     .detail-grid small{color:var(--gold);font-size:10px;letter-spacing:.1em;text-transform:uppercase}
     .detail-grid strong{font-size:14px;font-weight:400}
     .detail-error,.state.is-error{color:#a42d26}
+    .state.is-success{color:#276749}
+    .state-editor{display:flex;flex-direction:column;gap:6px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
+    .state-editor select{padding:10px;border:1px solid var(--line);background:#fff;color:var(--ink);font:13px 'DM Sans';letter-spacing:normal;text-transform:none}
+    .state-editor select:disabled{opacity:.6}
     @media(max-width:900px){
       .page{padding:40px 5%}
       .head h1{font-size:clamp(48px,8vw,64px)}
@@ -108,7 +143,11 @@ import { ApiService, DireccionApi, Envio, EstadoEnvio, mensajeErrorApi } from '.
 export class ShipmentsComponent {
   private api = inject(ApiService);
   tab = signal<'transito'|'entregados'>('transito'); envios = signal<Envio[]>([]);
+  cargando = signal(true);
   errorCarga = signal('');
+  estadoGuardando = signal<string | null>(null);
+  mensajeEstado = signal('');
+  errorEstado = signal('');
   detalleSeleccionado = signal<Envio | null>(null);
   direccionDetalle = signal<DireccionApi | null>(null);
   cargandoDetalle = signal(false);
@@ -122,12 +161,75 @@ export class ShipmentsComponent {
   label = (s: EstadoEnvio) => s.replaceAll('_', ' ').toLowerCase();
 
   constructor() {
-    this.api.envios().subscribe({
-      next: envios => this.envios.set(envios),
-      error: error => this.errorCarga.set(
-        mensajeErrorApi(error, 'No se pudieron cargar los envíos.')
-      )
+    this.cargarEnvios();
+  }
+
+  cargarEnvios(): void {
+    this.cargando.set(true);
+    this.errorCarga.set('');
+    this.api.enviosAdministrativos().subscribe({
+      next: envios => {
+        this.envios.set(envios);
+        this.cargando.set(false);
+      },
+      error: error => {
+        this.errorCarga.set(mensajeErrorApi(error, 'No se pudieron cargar los envíos.'));
+        this.cargando.set(false);
+      }
     });
+  }
+
+  cambiarEstado(envio: Envio, event: Event): void {
+    const target = event.target;
+    if (!(target instanceof HTMLSelectElement)) return;
+    const estado = target.value;
+    if (!this.esEstadoEditable(estado)) {
+      this.errorEstado.set('Selecciona un estado válido.');
+      return;
+    }
+
+    const fechaActual = this.fechaLocalActual();
+    const fechas = {
+      estado,
+      fecha_envio: estado === 'PROCESANDO' ? null : envio.fechaEnvio ?? fechaActual,
+      fecha_entrega: estado === 'ENTREGADO' ? envio.fechaEntrega ?? fechaActual : null
+    };
+    const solicitud = envio.tieneEnvio
+      ? this.api.actualizarEnvio(envio.idEnvio, fechas)
+      : this.api.crearEnvio({
+        id_pedido: Number(envio.idPedido),
+        id_direccion: Number(envio.idDireccion),
+        ...fechas
+      });
+
+    this.estadoGuardando.set(envio.idEnvio);
+    this.mensajeEstado.set('');
+    this.errorEstado.set('');
+    solicitud.subscribe({
+      next: respuesta => {
+        this.estadoGuardando.set(null);
+        this.mensajeEstado.set(respuesta.mensaje);
+        this.cargarEnvios();
+      },
+      error: error => {
+        this.estadoGuardando.set(null);
+        this.errorEstado.set(mensajeErrorApi(error, 'No se pudo actualizar el estado del pedido.'));
+      }
+    });
+  }
+
+  private esEstadoEditable(
+    estado: string
+  ): estado is 'PROCESANDO' | 'EN_TRANSITO' | 'EN_REPARTO' | 'ENTREGADO' {
+    return estado === 'PROCESANDO' || estado === 'EN_TRANSITO'
+      || estado === 'EN_REPARTO' || estado === 'ENTREGADO';
+  }
+
+  private fechaLocalActual(): string {
+    const ahora = new Date();
+    return new Date(ahora.getTime() - ahora.getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 19);
   }
 
   verDetalles(envio: Envio): void {

@@ -40,20 +40,17 @@ public class detalle_pedidoDAO {
     }
 
     // LISTAR todos los registros.
-    public List<detalle_pedido> listar() {
+    public List<detalle_pedido> listar() throws SQLException {
         List<detalle_pedido> lista = new ArrayList<>();
         String sql = "SELECT * FROM detalle_pedido ORDER BY id_detalle";
 
         try (Connection con = conexion.conectar()) {
-            if (con == null) return lista;
             try (PreparedStatement ps = con.prepareStatement(sql);
                  ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     lista.add(mapear(rs));
                 }
             }
-        } catch (SQLException e) {
-            System.out.println("Error al listar detalle_pedido: " + e.getMessage());
         }
         return lista;
     }

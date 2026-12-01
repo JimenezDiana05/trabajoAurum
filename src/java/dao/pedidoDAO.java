@@ -49,13 +49,11 @@ public class pedidoDAO {
     }
 
     // LISTAR todos los registros.
-    public List<pedido> listar() {
+    public List<pedido> listar() throws SQLException {
         List<pedido> lista = new ArrayList<>();
         String sql = "SELECT * FROM pedido ORDER BY id_pedido";
 
         try (Connection con = conexion.conectar()) {
-            if (con == null) return lista;
-
             try (PreparedStatement ps = con.prepareStatement(sql);
                  ResultSet rs = ps.executeQuery()) {
 
@@ -64,8 +62,6 @@ public class pedidoDAO {
                 }
             }
 
-        } catch (SQLException e) {
-            System.out.println("Error al listar pedido: " + e.getMessage());
         }
 
         return lista;

@@ -23,7 +23,9 @@ public class envioDAO {
 
     // INSERTAR un registro.
     public boolean insertar(envio objeto) {
-        String sql = "INSERT INTO envio (id_pedido, id_direccion, fecha_envio, empresa, num_pedido, fecha_entrega) VALUES (?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO envio "
+                + "(id_pedido, id_direccion, fecha_envio, empresa, num_pedido, fecha_entrega, estado) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?)";
 
         try (Connection con = conexion.conectar()) {
             if (con == null) return false;
@@ -34,6 +36,7 @@ public class envioDAO {
                 ps.setString(4, objeto.getEmpresa());
                 ps.setString(5, objeto.getNum_pedido());
                 ps.setTimestamp(6, objeto.getFecha_entrega() == null ? null : Timestamp.valueOf(objeto.getFecha_entrega()));
+                ps.setString(7, objeto.getEstado() == null ? "PROCESANDO" : objeto.getEstado());
                 return ps.executeUpdate() > 0;
             }
         } catch (SQLException e) {
@@ -43,20 +46,17 @@ public class envioDAO {
     }
 
     // LISTAR todos los registros.
-    public List<envio> listar() {
+    public List<envio> listar() throws SQLException {
         List<envio> lista = new ArrayList<>();
         String sql = "SELECT * FROM envio ORDER BY id_envio";
 
         try (Connection con = conexion.conectar()) {
-            if (con == null) return lista;
             try (PreparedStatement ps = con.prepareStatement(sql);
                  ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     lista.add(mapear(rs));
                 }
             }
-        } catch (SQLException e) {
-            System.out.println("Error al listar envio: " + e.getMessage());
         }
         return lista;
     }
@@ -81,7 +81,7 @@ public class envioDAO {
 
     // ACTUALIZAR un registro existente.
     public boolean actualizar(envio objeto) {
-        String sql = "UPDATE envio SET id_pedido = ?, id_direccion = ?, fecha_envio = ?, empresa = ?, num_pedido = ?, fecha_entrega = ? WHERE id_envio = ?";
+        String sql = "UPDATE envio SET id_pedido = ?, id_direccion = ?, fecha_envio = ?, empresa = ?, num_pedido = ?, fecha_entrega = ?, estado = ? WHERE id_envio = ?";
 
         try (Connection con = conexion.conectar()) {
             if (con == null) return false;
@@ -92,7 +92,8 @@ public class envioDAO {
                 ps.setString(4, objeto.getEmpresa());
                 ps.setString(5, objeto.getNum_pedido());
                 ps.setTimestamp(6, objeto.getFecha_entrega() == null ? null : Timestamp.valueOf(objeto.getFecha_entrega()));
-                ps.setInt(7, objeto.getId_envio());
+                ps.setString(7, objeto.getEstado());
+                ps.setInt(8, objeto.getId_envio());
                 return ps.executeUpdate() > 0;
             }
         } catch (SQLException e) {
@@ -128,6 +129,7 @@ public class envioDAO {
         objeto.setNum_pedido(rs.getString("num_pedido"));
         Timestamp ts_fecha_entrega = rs.getTimestamp("fecha_entrega");
         objeto.setFecha_entrega(ts_fecha_entrega == null ? null : ts_fecha_entrega.toLocalDateTime());
+        objeto.setEstado(rs.getString("estado"));
         return objeto;
     }
 }

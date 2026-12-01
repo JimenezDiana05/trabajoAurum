@@ -16,6 +16,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 
@@ -67,8 +68,15 @@ public class DetallePedidoServlet extends HttpServlet {
                         Map.of("mensaje", "Detalle de pedido no encontrado."));
             }
         } else {
-            List<detalle_pedido> detalles = dao.listar();
-            mapper.writeValue(response.getWriter(), detalles);
+            try {
+                List<detalle_pedido> detalles = dao.listar();
+                mapper.writeValue(response.getWriter(), detalles);
+            } catch (SQLException error) {
+                System.err.println("Error al listar detalles de pedido: " + error.getMessage());
+                response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+                mapper.writeValue(response.getWriter(),
+                        Map.of("mensaje", "No se pudieron cargar los detalles de pedido."));
+            }
         }
     }
 

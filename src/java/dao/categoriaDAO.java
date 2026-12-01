@@ -38,20 +38,17 @@ public class categoriaDAO {
     }
 
     // LISTAR todos los registros.
-    public List<categoria> listar() {
+    public List<categoria> listar() throws SQLException {
         List<categoria> lista = new ArrayList<>();
         String sql = "SELECT * FROM categoria ORDER BY id_categoria";
 
         try (Connection con = conexion.conectar()) {
-            if (con == null) return lista;
             try (PreparedStatement ps = con.prepareStatement(sql);
                  ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     lista.add(mapear(rs));
                 }
             }
-        } catch (SQLException e) {
-            System.out.println("Error al listar categoria: " + e.getMessage());
         }
         return lista;
     }

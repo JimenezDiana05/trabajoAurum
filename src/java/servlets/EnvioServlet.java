@@ -17,11 +17,17 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
+import java.time.LocalDateTime;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @WebServlet(name = "EnvioServlet", urlPatterns = {"/api/envios"})
 public class EnvioServlet extends HttpServlet {
+
+    private static final Set<String> ESTADOS_VALIDOS = Set.of(
+            "PROCESANDO", "EN_TRANSITO", "EN_REPARTO", "ENTREGADO");
 
     private final envioDAO dao = new envioDAO();
     private final ObjectMapper mapper = new ObjectMapper()
@@ -29,6 +35,42 @@ public class EnvioServlet extends HttpServlet {
 
     private void configurarRespuesta(HttpServletResponse response) {
         response.setContentType("application/json;charset=UTF-8");
+    }
+
+    boolean prepararEstado(envio envio) {
+        String estado = envio.getEstado();
+        if (estado == null || estado.isBlank()) {
+            estado = envio.getFecha_entrega() != null
+                    ? "ENTREGADO"
+                    : envio.getFecha_envio() != null ? "EN_TRANSITO" : "PROCESANDO";
+            envio.setEstado(estado);
+        }
+        if (!ESTADOS_VALIDOS.contains(estado)) return false;
+
+        switch (estado) {
+            case "PROCESANDO":
+                envio.setFecha_envio(null);
+                envio.setFecha_entrega(null);
+                break;
+            case "EN_TRANSITO":
+            case "EN_REPARTO":
+                if (envio.getFecha_envio() == null) {
+                    envio.setFecha_envio(LocalDateTime.now());
+                }
+                envio.setFecha_entrega(null);
+                break;
+            case "ENTREGADO":
+                if (envio.getFecha_envio() == null) {
+                    envio.setFecha_envio(LocalDateTime.now());
+                }
+                if (envio.getFecha_entrega() == null) {
+                    envio.setFecha_entrega(LocalDateTime.now());
+                }
+                break;
+            default:
+                return false;
+        }
+        return true;
     }
 
     private int obtenerId(HttpServletRequest request) {
@@ -68,8 +110,15 @@ public class EnvioServlet extends HttpServlet {
                         Map.of("mensaje", "Envío no encontrado."));
             }
         } else {
-            List<envio> envios = dao.listar();
-            mapper.writeValue(response.getWriter(), envios);
+            try {
+                List<envio> envios = dao.listar();
+                mapper.writeValue(response.getWriter(), envios);
+            } catch (SQLException error) {
+                System.err.println("Error al listar envíos: " + error.getMessage());
+                response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+                mapper.writeValue(response.getWriter(),
+                        Map.of("mensaje", "No se pudieron cargar los envíos."));
+            }
         }
     }
 
@@ -82,6 +131,13 @@ public class EnvioServlet extends HttpServlet {
 
         try {
             envio e = mapper.readValue(request.getInputStream(), envio.class);
+
+            if (!prepararEstado(e)) {
+                response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                mapper.writeValue(response.getWriter(),
+                        Map.of("mensaje", "El estado del envío no es válido."));
+                return;
+            }
 
             if (dao.insertar(e)) {
                 response.setStatus(HttpServletResponse.SC_CREATED);
@@ -127,6 +183,12 @@ public class EnvioServlet extends HttpServlet {
                     .readValue(request.getInputStream());
 
             actualizado.setId_envio(id);
+            if (!prepararEstado(actualizado)) {
+                response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                mapper.writeValue(response.getWriter(),
+                        Map.of("mensaje", "El estado del envío no es válido."));
+                return;
+            }
 
             if (dao.actualizar(actualizado)) {
                 mapper.writeValue(response.getWriter(),
@@ -170,6 +232,12 @@ public class EnvioServlet extends HttpServlet {
 
             envio e = mapper.readValue(request.getInputStream(), envio.class);
             e.setId_envio(id);
+            if (!prepararEstado(e)) {
+                response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                mapper.writeValue(response.getWriter(),
+                        Map.of("mensaje", "El estado del envío no es válido."));
+                return;
+            }
 
             if (dao.actualizar(e)) {
                 mapper.writeValue(response.getWriter(),

@@ -50,9 +50,12 @@ export type EstadoEnvio =
   | 'EN_REPARTO'
   | 'ENTREGADO';
 
+export type EstadoEnvioPersistido = Exclude<EstadoEnvio, 'PEDIDO_CONFIRMADO'>;
+
 export interface Envio {
   idEnvio: string;
   idPedido: string;
+  tieneEnvio: boolean;
   paqueteria: string;
   producto: string;
   ciudad: string;
@@ -61,6 +64,12 @@ export interface Envio {
   fechaEnvio: string | null;
   fechaEntrega: string | null;
   idDireccion: string;
+}
+
+export interface EnvioFechasRequest {
+  estado: EstadoEnvioPersistido;
+  fecha_envio: string | null;
+  fecha_entrega: string | null;
 }
 
 export interface DireccionApi {
@@ -258,16 +267,20 @@ export class ApiService {
       empresa: string | null;
       num_pedido: string | null;
       fecha_entrega: string | null;
+      estado: EstadoEnvioPersistido | null;
     }>>(`${this.url}/envios`).pipe(
       map(envios => envios.map(envio => {
-        const estado: EstadoEnvio = envio.fecha_entrega
-          ? 'ENTREGADO'
-          : envio.fecha_envio
-            ? 'EN_TRANSITO'
-            : 'PROCESANDO';
+        const estado: EstadoEnvio = envio.estado ?? (
+          envio.fecha_entrega
+            ? 'ENTREGADO'
+            : envio.fecha_envio
+              ? 'EN_TRANSITO'
+              : 'PROCESANDO'
+        );
         return {
           idEnvio: String(envio.id_envio),
           idPedido: String(envio.id_pedido),
+          tieneEnvio: true,
           idDireccion: String(envio.id_direccion),
           paqueteria: envio.empresa ?? 'Sin paquetería',
           producto: `Pedido ${envio.id_pedido}`,
@@ -278,6 +291,81 @@ export class ApiService {
           estado
         };
       }))
+    );
+
+  enviosAdministrativos = () =>
+    forkJoin({
+      envios: this.http.get<Array<{
+        id_envio: number;
+        id_pedido: number;
+        id_direccion: number;
+        fecha_envio: string | null;
+        empresa: string | null;
+        num_pedido: string | null;
+        fecha_entrega: string | null;
+        estado: EstadoEnvioPersistido | null;
+      }>>(`${this.url}/envios`),
+      pedidos: this.http.get<Array<{
+        id_pedido: number;
+        id_direccion: number;
+      }>>(`${this.url}/pedidos`)
+    }).pipe(
+      map(({ envios, pedidos }) => {
+        const pedidoIdsConEnvio = new Set(envios.map(envio => envio.id_pedido));
+        const resultado: Envio[] = envios.map(envio => {
+          const estado: EstadoEnvio = envio.estado ?? (
+            envio.fecha_entrega
+              ? 'ENTREGADO'
+              : envio.fecha_envio
+                ? 'EN_TRANSITO'
+                : 'PROCESANDO'
+          );
+          return {
+            idEnvio: String(envio.id_envio),
+            idPedido: String(envio.id_pedido),
+            tieneEnvio: true,
+            idDireccion: String(envio.id_direccion),
+            paqueteria: envio.empresa ?? 'Sin paquetería',
+            producto: `Pedido ${envio.id_pedido}`,
+            ciudad: `Dirección ${envio.id_direccion}`,
+            guia: envio.num_pedido ?? 'Pendiente',
+            fechaEnvio: envio.fecha_envio,
+            fechaEntrega: envio.fecha_entrega,
+            estado
+          };
+        });
+
+        for (const pedido of pedidos) {
+          if (pedidoIdsConEnvio.has(pedido.id_pedido)) continue;
+          resultado.push({
+            idEnvio: `pedido-${pedido.id_pedido}`,
+            idPedido: String(pedido.id_pedido),
+            tieneEnvio: false,
+            idDireccion: String(pedido.id_direccion),
+            paqueteria: 'Pendiente',
+            producto: `Pedido ${pedido.id_pedido}`,
+            ciudad: `Dirección ${pedido.id_direccion}`,
+            guia: 'Pendiente',
+            fechaEnvio: null,
+            fechaEntrega: null,
+            estado: 'PEDIDO_CONFIRMADO'
+          });
+        }
+
+        return resultado.sort((a, b) => Number(b.idPedido) - Number(a.idPedido));
+      })
+    );
+
+  crearEnvio = (envio: EnvioFechasRequest & {
+    id_pedido: number;
+    id_direccion: number;
+  }) =>
+    this.http.post<{ mensaje: string }>(`${this.url}/envios`, envio);
+
+  actualizarEnvio = (id: string, fechas: EnvioFechasRequest) =>
+    this.http.patch<{ mensaje: string }>(
+      `${this.url}/envios?id=${encodeURIComponent(id)}`,
+      fechas
     );
 
   direccion = (id: number) =>

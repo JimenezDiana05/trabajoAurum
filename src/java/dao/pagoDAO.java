@@ -50,13 +50,11 @@ public class pagoDAO {
     }
 
     // LISTAR todos los registros.
-    public List<pago> listar() {
+    public List<pago> listar() throws SQLException {
         List<pago> lista = new ArrayList<>();
         String sql = "SELECT * FROM pago ORDER BY id_pago";
 
         try (Connection con = conexion.conectar()) {
-            if (con == null) return lista;
-
             try (PreparedStatement ps = con.prepareStatement(sql);
                  ResultSet rs = ps.executeQuery()) {
 
@@ -65,8 +63,6 @@ public class pagoDAO {
                 }
             }
 
-        } catch (SQLException e) {
-            System.out.println("Error al listar pago: " + e.getMessage());
         }
 
         return lista;

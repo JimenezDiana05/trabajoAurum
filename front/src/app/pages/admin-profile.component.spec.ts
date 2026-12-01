@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { NgForm } from '@angular/forms';
-import { of, throwError } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { ApiService, ClienteApi } from '../core/api.service';
 import { AdminProfileComponent } from './admin-profile.component';
@@ -99,6 +99,25 @@ describe('AdminProfileComponent', () => {
     component.cargarPerfil();
     expect(component.perfilCargado).toBe(true);
     expect(component.perfil.nombre).toBe(profile.nombre);
+  });
+
+  it('stops waiting and offers a retry if the profile request times out', async () => {
+    vi.useFakeTimers();
+    try {
+      const component = fixture.componentInstance;
+      vi.spyOn(TestBed.inject(ApiService), 'perfilAdministrador').mockReturnValue(NEVER);
+
+      component.cargarPerfil();
+      expect(component.cargando).toBe(true);
+
+      await vi.advanceTimersByTimeAsync(15001);
+
+      expect(component.cargando).toBe(false);
+      expect(component.error).toBe(true);
+      expect(component.mensaje).toContain('El servidor tardó demasiado');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('shows the server error when saving fails', () => {

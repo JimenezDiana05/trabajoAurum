@@ -20,6 +20,7 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 
@@ -102,8 +103,15 @@ public class PedidoServlet extends HttpServlet {
             }
 
         } else {
-            List<pedido> pedidos = dao.listar();
-            mapper.writeValue(response.getWriter(), pedidos);
+            try {
+                List<pedido> pedidos = dao.listar();
+                mapper.writeValue(response.getWriter(), pedidos);
+            } catch (SQLException error) {
+                System.err.println("Error al listar pedidos: " + error.getMessage());
+                response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+                mapper.writeValue(response.getWriter(),
+                        Map.of("mensaje", "No se pudieron cargar los pedidos."));
+            }
         }
     }
 

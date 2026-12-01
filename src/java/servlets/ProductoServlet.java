@@ -18,6 +18,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 
@@ -68,8 +69,15 @@ public class ProductoServlet extends HttpServlet {
                         Map.of("mensaje", "Producto no encontrado."));
             }
         } else {
-            List<producto> productos = dao.listar();
-            mapper.writeValue(response.getWriter(), productos);
+            try {
+                List<producto> productos = dao.listar();
+                mapper.writeValue(response.getWriter(), productos);
+            } catch (SQLException error) {
+                System.err.println("Error al listar productos: " + error.getMessage());
+                response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+                mapper.writeValue(response.getWriter(),
+                        Map.of("mensaje", "No se pudieron cargar los productos."));
+            }
         }
     }
 

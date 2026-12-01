@@ -46,20 +46,17 @@ public class productoDAO {
     }
 
     // LISTAR todos los registros.
-    public List<producto> listar() {
+    public List<producto> listar() throws SQLException {
         List<producto> lista = new ArrayList<>();
         String sql = "SELECT * FROM producto ORDER BY id_producto";
 
         try (Connection con = conexion.conectar()) {
-            if (con == null) return lista;
             try (PreparedStatement ps = con.prepareStatement(sql);
                  ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     lista.add(mapear(rs));
                 }
             }
-        } catch (SQLException e) {
-            System.out.println("Error al listar producto: " + e.getMessage());
         }
         return lista;
     }

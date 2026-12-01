@@ -17,6 +17,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 
@@ -107,8 +108,15 @@ public class ClienteServlet extends HttpServlet {
             }
 
         } else {
-            List<cliente> clientes = dao.listar();
-            mapper.writeValue(response.getWriter(), clientes);
+            try {
+                List<cliente> clientes = dao.listar();
+                mapper.writeValue(response.getWriter(), clientes);
+            } catch (SQLException error) {
+                System.err.println("Error al listar clientes: " + error.getMessage());
+                response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+                mapper.writeValue(response.getWriter(),
+                        Map.of("mensaje", "No se pudieron cargar los clientes."));
+            }
         }
     }
 

@@ -9,17 +9,17 @@ import { AUTH_ROLE_STORAGE_KEY, storedAuthRole } from './core/auth.guard';
   template: `
   @if (isAdminRoute()) {
   <div class="shell">
-    @if (mobileMenuOpen()) {
-      <button class="mobile-menu-backdrop" type="button" aria-label="Cerrar menú" (click)="closeMobileMenu()"></button>
+    @if (menuOpen()) {
+      <button class="menu-backdrop" type="button" aria-label="Cerrar menú" (click)="closeMenu()"></button>
     }
-    <aside id="admin-navigation" [class.mobile-open]="mobileMenuOpen()">
+    <aside id="admin-navigation" [class.is-open]="menuOpen()">
       <div class="logo"><span class="mark serif">A</span>
         <div><div class="serif brand">AURUM</div><div class="eyebrow" style="font-size:8px">Alta joyería</div></div>
-        <button class="mobile-menu-close" type="button" aria-label="Cerrar menú" (click)="closeMobileMenu()">×</button>
+        <button class="menu-close" type="button" aria-label="Cerrar menú" (click)="closeMenu()">×</button>
       </div>
-      <nav>
+      <nav class="admin-navigation-links" aria-label="Navegación administrativa">
         @for (n of nav; track n.path) {
-          <a [routerLink]="n.path" routerLinkActive="on" (click)="closeMobileMenu()"><span>{{n.icon}}</span>{{n.label}}</a>
+          <a [routerLink]="n.path" routerLinkActive="on" (click)="closeMenu()"><span>{{n.icon}}</span>{{n.label}}</a>
         }
       </nav>
       <div class="foot"><div class="serif" style="font-size:18px;color:var(--gold)">Panel privado</div>
@@ -27,14 +27,14 @@ import { AUTH_ROLE_STORAGE_KEY, storedAuthRole } from './core/auth.guard';
     </aside>
     <main>
       <header class="admin-header">
-        <div class="admin-header-left">
-          <button class="mobile-menu-toggle" type="button" aria-controls="admin-navigation"
-            [attr.aria-expanded]="mobileMenuOpen()" (click)="toggleMobileMenu()">
+        <button class="menu-toggle" type="button" aria-controls="admin-navigation"
+            [attr.aria-expanded]="menuOpen()" (click)="toggleMenu()">
             <span class="header-hamburger" aria-hidden="true"><i></i><i></i></span>
             <span>Menú</span>
-          </button>
-          <div class="admin-header-title"><div class="eyebrow" style="color:var(--mute)">Panel administrativo</div></div>
-        </div>
+        </button>
+        <a class="admin-wordmark" routerLink="/inicio" aria-label="Aurum, inicio del panel administrativo">
+          <span class="serif">AURUM</span><small>Administración</small>
+        </a>
         <div class="admin-account-menu">
           <button class="user" type="button" aria-label="Abrir menú de administración"
             [attr.aria-expanded]="accountMenuOpen()" (click)="toggleAccountMenu($event)">
@@ -59,46 +59,47 @@ import { AUTH_ROLE_STORAGE_KEY, storedAuthRole } from './core/auth.guard';
     <router-outlet />
   }`,
   styles: [`
-    .shell{display:grid;grid-template-columns:276px minmax(0,1fr);min-height:100vh}
+    .shell{min-height:100vh}
     main{min-width:0}
-    aside{background:var(--side);display:flex;flex-direction:column;border-right:1px solid var(--line)}
+    aside{position:fixed;inset:0 auto 0 0;z-index:31;display:flex;flex-direction:column;width:min(420px,88vw);background:var(--side);border-right:1px solid var(--line);box-shadow:0 12px 40px #00000020;transform:translateX(-102%);transition:transform .4s cubic-bezier(.22,.7,.2,1)}
+    aside.is-open{transform:translateX(0)}
+    .menu-backdrop{position:fixed;inset:0;z-index:30;display:block;border:0;background:#17171573}
     .logo{display:flex;gap:14px;align-items:center;padding:36px 34px;border-bottom:1px solid var(--line)}
-    .mobile-menu-close,.mobile-menu-toggle,.mobile-menu-backdrop{display:none}
     .mark{width:44px;height:44px;border:1px solid var(--gold);border-radius:50%;display:grid;place-items:center;color:var(--gold);font-size:22px}
     .brand{letter-spacing:.3em;font-size:22px}
-    nav{padding:40px 20px;display:flex;flex-direction:column;gap:6px;flex:1}
-    nav a{display:flex;gap:16px;padding:18px 20px;color:var(--ink);text-decoration:none;border-left:2px solid transparent}
-    nav a.on{background:var(--sel);border-left-color:var(--gold)}
+    .menu-close{display:grid;place-items:center;margin-left:auto;border:0;background:transparent;color:var(--ink);font-size:28px;line-height:1;cursor:pointer}
+    .admin-navigation-links{padding:40px 20px;display:flex;flex-direction:column;gap:6px;flex:1}
+    .admin-navigation-links a{display:flex;gap:16px;padding:18px 20px;color:var(--ink);text-decoration:none;border-left:2px solid transparent}
+    .admin-navigation-links a.on{background:var(--sel);border-left-color:var(--gold)}
     .foot{padding:30px 34px;color:var(--mute)}
-    header{display:flex;justify-content:space-between;align-items:center;padding:22px 60px;border-bottom:1px solid var(--line)}
-    .admin-header-title{min-width:0}
+    header{position:relative;z-index:20;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:104px;padding:0 5.3%;border-bottom:1px solid var(--line);background:#fff}
+    .menu-toggle{justify-self:start;display:inline-flex;align-items:center;gap:10px;padding:8px 0;border:0;background:transparent;color:var(--ink);font:500 9px 'DM Sans',sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
+    .header-hamburger{width:18px;height:12px;display:flex;flex-direction:column;justify-content:space-between}
+    .header-hamburger i{width:100%;height:1px;background:currentColor}
+    .admin-wordmark{justify-self:center;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--ink);text-decoration:none}
+    .admin-wordmark span{font-size:27px;letter-spacing:.2em}
+    .admin-wordmark small{color:var(--gold);font:500 7px 'DM Sans',sans-serif;letter-spacing:.25em;text-transform:uppercase}
     .admin-account-menu{position:relative}
+    .admin-header .admin-account-menu{justify-self:end}
     .user{display:flex;gap:12px;align-items:center;padding:0;border:0;background:transparent;color:inherit;cursor:pointer;font:inherit;text-align:left}
     .av{width:40px;height:40px;border-radius:50%;background:var(--sel);display:grid;place-items:center;color:var(--gold)}
-    .admin-account-dropdown{position:absolute;z-index:10;top:calc(100% + 14px);right:0;display:block;flex:none;width:220px;padding:12px 0;border:1px solid var(--line);background:#fff;box-shadow:0 12px 30px #00000014}
+    .admin-account-dropdown{position:absolute;z-index:40;top:calc(100% + 14px);right:0;display:block;flex:none;width:220px;padding:12px 0;border:1px solid var(--line);background:#fff;box-shadow:0 12px 30px #00000014}
     .admin-account-dropdown p{margin:8px 18px 12px;color:var(--mute);font:italic 14px var(--serif)}
     .admin-account-dropdown a{display:block;padding:12px 18px;color:var(--ink);font-size:11px;text-decoration:none}
     .admin-account-dropdown a:hover{background:var(--sel)}
-    @media(max-width:900px){
-      .shell{grid-template-columns:minmax(0,1fr)}
-      aside{position:fixed;inset:0 auto 0 0;z-index:41;display:flex;width:min(300px,86vw);transform:translateX(-102%);transition:transform .35s ease;box-shadow:0 12px 40px #00000020}
-      aside.mobile-open{transform:translateX(0)}
-      .mobile-menu-backdrop{position:fixed;inset:0;z-index:40;display:block;border:0;background:#17171573}
-      .mobile-menu-close{display:grid;place-items:center;margin-left:auto;border:0;background:transparent;color:var(--ink);font-size:28px;line-height:1;cursor:pointer}
-      .mobile-menu-toggle{display:inline-flex;align-items:center;gap:10px;padding:8px 0;border:0;background:transparent;color:var(--ink);font:500 9px 'DM Sans',sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
-      .header-hamburger{width:18px;height:12px;display:flex;flex-direction:column;justify-content:space-between}
-      .header-hamburger i{width:100%;height:1px;background:currentColor}
-      header{padding:16px 24px}
-      .admin-header-left{display:flex;align-items:center;gap:18px;min-width:0}
-    }
     @media(max-width:600px){
-      header{gap:12px;padding:14px 16px}
-      .admin-header-left{gap:10px}
-      .admin-header-title{display:none}
+      header{min-height:67px;gap:8px;padding:0 4%}
+      .admin-wordmark span{font-size:20px}
+      .admin-wordmark small{font-size:6px}
+      .menu-toggle{gap:7px;font-size:8px}
       .user{gap:8px}
       .user>span:last-child .serif{display:block;max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
       .av{width:36px;height:36px}
       .admin-account-dropdown{right:0;width:min(220px,calc(100vw - 32px))}
+    }
+    @media(max-width:390px){
+      .user>span:last-child{display:none}
+      .admin-wordmark span{font-size:18px}
     }
   `]
 })
@@ -107,7 +108,7 @@ export class AppComponent {
   private readonly api = inject(ApiService);
   isAdminRoute = signal(false);
   accountMenuOpen = signal(false);
-  mobileMenuOpen = signal(false);
+  menuOpen = signal(false);
   adminDisplayName = signal('');
   adminInitials = computed(() => this.adminDisplayName()
     .split(/\s+/).filter(Boolean).slice(0, 2).map(name => name[0]).join('').toLocaleUpperCase('es') || 'A');
@@ -134,12 +135,12 @@ export class AppComponent {
     this.accountMenuOpen.set(false);
   }
 
-  toggleMobileMenu(): void {
-    this.mobileMenuOpen.update(open => !open);
+  toggleMenu(): void {
+    this.menuOpen.update(open => !open);
   }
 
-  closeMobileMenu(): void {
-    this.mobileMenuOpen.set(false);
+  closeMenu(): void {
+    this.menuOpen.set(false);
   }
 
   @HostListener('document:click')
@@ -150,11 +151,18 @@ export class AppComponent {
   @HostListener('document:keydown.escape')
   onEscape(): void {
     this.closeAccountMenu();
-    this.closeMobileMenu();
+    this.closeMenu();
   }
 
-  @HostListener('window:aurum-profile-updated')
-  onProfileUpdated(): void {
+  @HostListener('window:aurum-profile-updated', ['$event'])
+  onProfileUpdated(event: Event): void {
+    const profile = event instanceof CustomEvent
+      ? (event as CustomEvent<ClienteApi>).detail
+      : undefined;
+    if (profile) {
+      this.adminDisplayName.set(this.nombreCompleto(profile));
+      return;
+    }
     this.actualizarNombreCuenta();
   }
 
@@ -174,6 +182,7 @@ export class AppComponent {
     const role = storedAuthRole();
 
     if (role === 'Administrador' && this.isAdminRoute()) {
+      if (this.router.url.split(/[?#]/, 1)[0] === '/admin/perfil') return;
       this.api.perfilAdministrador().subscribe({
         next: profile => this.adminDisplayName.set(this.nombreCompleto(profile)),
         error: error => this.adminDisplayName.set(

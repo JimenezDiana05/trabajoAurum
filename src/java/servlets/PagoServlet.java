@@ -20,6 +20,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 
@@ -52,7 +53,7 @@ public class PagoServlet extends HttpServlet {
 
     // Validar las reglas de negocio del pago.
     // idPagoExcluir permite actualizar un pago sin detectarlo como duplicado.
-    private String validarPago(pago p, int idPagoExcluir) {
+    private String validarPago(pago p, int idPagoExcluir) throws SQLException {
 
         if (p.getId_pedido() <= 0) {
             return "Debes proporcionar un ID de pedido válido.";
@@ -129,8 +130,15 @@ public class PagoServlet extends HttpServlet {
             }
 
         } else {
-            List<pago> pagos = dao.listar();
-            mapper.writeValue(response.getWriter(), pagos);
+            try {
+                List<pago> pagos = dao.listar();
+                mapper.writeValue(response.getWriter(), pagos);
+            } catch (SQLException error) {
+                System.err.println("Error al listar pagos: " + error.getMessage());
+                response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+                mapper.writeValue(response.getWriter(),
+                        Map.of("mensaje", "No se pudieron cargar los pagos."));
+            }
         }
     }
 
@@ -172,8 +180,13 @@ System.out.println("PASO 2: Validación terminada");
                         Map.of("mensaje", "No se pudo registrar el pago."));
             }
 
+        } catch (SQLException error) {
+            System.err.println("Error al validar el pago: " + error.getMessage());
+            response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+            mapper.writeValue(response.getWriter(),
+                    Map.of("mensaje", "No se pudo validar el pago."));
         } catch (Exception e) {
-    e.printStackTrace();
+            e.printStackTrace();
 
     System.out.println("ERROR EN POST PAGO: " + e.getMessage());
 
@@ -231,6 +244,11 @@ System.out.println("PASO 2: Validación terminada");
                         Map.of("mensaje", "No se pudo modificar el pago."));
             }
 
+        } catch (SQLException error) {
+            System.err.println("Error al validar el pago: " + error.getMessage());
+            response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+            mapper.writeValue(response.getWriter(),
+                    Map.of("mensaje", "No se pudo validar el pago."));
         } catch (Exception e) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             mapper.writeValue(response.getWriter(),
@@ -285,6 +303,11 @@ System.out.println("PASO 2: Validación terminada");
                         Map.of("mensaje", "No se pudo actualizar el pago."));
             }
 
+        } catch (SQLException error) {
+            System.err.println("Error al validar el pago: " + error.getMessage());
+            response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+            mapper.writeValue(response.getWriter(),
+                    Map.of("mensaje", "No se pudo validar el pago."));
         } catch (Exception e) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             mapper.writeValue(response.getWriter(),

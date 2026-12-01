@@ -46,7 +46,7 @@ describe('InventoryComponent', () => {
     await fixture.whenStable();
   });
 
-  it('creates a product with the selected category and refreshes the inventory', async () => {
+  it('creates a product without an image URL and refreshes the inventory', async () => {
     componente.formularioVisible.set(true);
     componente.nuevoProducto = {
       id_categoria: 1,
@@ -79,6 +79,7 @@ describe('InventoryComponent', () => {
     componente.guardar(form);
 
     expect(productoGuardado).toEqual(expectedProduct);
+    expect(productoGuardado?.imagen).toBe('');
     expect(componente.mensaje()).toBe('Producto registrado correctamente.');
     expect(componente.productos()).toEqual(productosApi);
   });
@@ -197,6 +198,31 @@ describe('InventoryComponent', () => {
 
     expect(productoGuardado).toBeUndefined();
     expect(componente.mensaje()).toContain('número entero');
+  });
+
+  it('shows a field error for an invalid image URL without requiring an image', async () => {
+    componente.formularioVisible.set(true);
+    componente.nuevoProducto = {
+      id_categoria: 1,
+      nombre: 'Anillo de plata',
+      descripcion: 'Anillo de plata esterlina',
+      precio: 1250,
+      peso: 4.5,
+      material: 'Plata',
+      kilates: null,
+      stock: 3,
+      imagen: 'no-es-url'
+    };
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const form = fixture.debugElement.query(By.directive(NgForm)).injector.get(NgForm);
+    componente.guardar(form);
+    fixture.detectChanges();
+
+    expect(form.controls['imagen'].hasError('pattern')).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('La URL es opcional');
+    expect(productoGuardado).toBeUndefined();
   });
 
   it('shows the server error when product creation fails', async () => {

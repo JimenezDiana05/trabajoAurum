@@ -1,0 +1,133 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
+import { ApiService, Envio } from '../core/api.service';
+import { ShipmentsComponent } from './shipments.component';
+
+describe('ShipmentsComponent', () => {
+  let fixture: ComponentFixture<ShipmentsComponent>;
+  let envios: Envio[];
+  let envioCreado: {
+    id_pedido: number;
+    id_direccion: number;
+    estado: 'PROCESANDO' | 'EN_TRANSITO' | 'EN_REPARTO' | 'ENTREGADO';
+    fecha_envio: string | null;
+    fecha_entrega: string | null;
+  } | undefined;
+  let envioActualizado: {
+    id: string;
+    request: {
+      estado: 'PROCESANDO' | 'EN_TRANSITO' | 'EN_REPARTO' | 'ENTREGADO';
+      fecha_envio: string | null;
+      fecha_entrega: string | null;
+    };
+  } | undefined;
+
+  beforeEach(async () => {
+    envioCreado = undefined;
+    envioActualizado = undefined;
+    const pedidoPendiente: Envio = {
+      idEnvio: 'pedido-21',
+      idPedido: '21',
+      tieneEnvio: false,
+      idDireccion: '9',
+      paqueteria: 'Pendiente',
+      producto: 'Pedido 21',
+      ciudad: 'Dirección 9',
+      guia: 'Pendiente',
+      fechaEnvio: null,
+      fechaEntrega: null,
+      estado: 'PEDIDO_CONFIRMADO'
+    };
+    envios = [pedidoPendiente];
+
+    await TestBed.configureTestingModule({
+      imports: [ShipmentsComponent],
+      providers: [{
+        provide: ApiService,
+        useValue: {
+          enviosAdministrativos: () => of(envios),
+          crearEnvio: (request: NonNullable<typeof envioCreado>) => {
+            envioCreado = request;
+            envios = [{
+              ...pedidoPendiente,
+              idEnvio: '32',
+              tieneEnvio: true,
+              estado: 'PROCESANDO'
+            }];
+            return of({ mensaje: 'Envío registrado correctamente.' });
+          },
+          actualizarEnvio: (id: string, request: NonNullable<typeof envioActualizado>['request']) => {
+            envioActualizado = { id, request };
+            return of({ mensaje: 'Envío actualizado.' });
+          },
+          direccion: () => of({
+            id_direccion: 9,
+            id_cliente: 21,
+            calle: 'Calle',
+            numero: '1',
+            colonia: 'Centro',
+            cp: '12345',
+            ciudad: 'Ciudad',
+            estado: 'Estado',
+            referencias: ''
+          })
+        }
+      }]
+    }).compileComponents();
+    fixture = TestBed.createComponent(ShipmentsComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+  });
+
+  it('creates a shipment row when an older order is moved to the warehouse', () => {
+    const select = fixture.nativeElement.querySelector(
+      'select[aria-label="Actualizar estado del pedido 21"]'
+    ) as HTMLSelectElement;
+    select.value = 'PROCESANDO';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+
+    expect(envioCreado).toEqual({
+      id_pedido: 21,
+      id_direccion: 9,
+      estado: 'PROCESANDO',
+      fecha_envio: null,
+      fecha_entrega: null
+    });
+    expect(fixture.componentInstance.envios()[0].estado).toBe('PROCESANDO');
+    expect(fixture.nativeElement.textContent).toContain('Envío registrado correctamente.');
+  });
+
+  it('persists the en-reparto state for an existing shipment', () => {
+    const shipment: Envio = {
+      idEnvio: '32',
+      idPedido: '21',
+      tieneEnvio: true,
+      idDireccion: '9',
+      paqueteria: 'Aurum Express',
+      producto: 'Pedido 21',
+      ciudad: 'Dirección 9',
+      guia: 'GUIA-32',
+      fechaEnvio: '2026-12-02T10:00:00',
+      fechaEntrega: null,
+      estado: 'EN_TRANSITO'
+    };
+    fixture.componentInstance.envios.set([shipment]);
+    fixture.detectChanges();
+
+    const select = fixture.nativeElement.querySelector(
+      'select[aria-label="Actualizar estado del pedido 21"]'
+    ) as HTMLSelectElement;
+    select.value = 'EN_REPARTO';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+
+    expect(envioActualizado).toEqual({
+      id: '32',
+      request: {
+        estado: 'EN_REPARTO',
+        fecha_envio: shipment.fechaEnvio,
+        fecha_entrega: null
+      }
+    });
+  });
+});

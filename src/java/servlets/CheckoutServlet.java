@@ -106,6 +106,7 @@ public class CheckoutServlet extends HttpServlet {
                     total = total.add(price.multiply(BigDecimal.valueOf(line.getValue())));
                 }
                 int orderId = insertOrder(connection, clientId, addressId, total);
+                insertarEnvioInicial(connection, orderId, addressId);
                 for (Map.Entry<Integer, Integer> line : quantities.entrySet()) {
                     updateStock(connection, line.getKey(), line.getValue());
                     insertDetails(connection, orderId, line.getKey(), line.getValue(),
@@ -183,6 +184,18 @@ public class CheckoutServlet extends HttpServlet {
                 if (!keys.next()) throw new SQLException("No se recibió el ID del pedido.");
                 return keys.getInt(1);
             }
+        }
+    }
+
+    static void insertarEnvioInicial(Connection connection, int orderId, int addressId)
+            throws SQLException {
+        String sql = "INSERT INTO envio "
+                + "(id_pedido, id_direccion, fecha_envio, empresa, num_pedido, fecha_entrega) "
+                + "VALUES (?, ?, NULL, NULL, NULL, NULL)";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, orderId);
+            statement.setInt(2, addressId);
+            statement.executeUpdate();
         }
     }
 

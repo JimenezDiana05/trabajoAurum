@@ -1,7 +1,7 @@
 import { provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
-import { ApiService } from './core/api.service';
+import { ApiService, ClienteApi } from './core/api.service';
 import { AppComponent } from './app.component';
 
 describe('AppComponent', () => {
@@ -29,14 +29,32 @@ describe('AppComponent', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('opens and closes the mobile admin navigation', () => {
+  it('opens and closes the admin navigation drawer', () => {
     const fixture = TestBed.createComponent(AppComponent);
     const component = fixture.componentInstance;
 
-    expect(component.mobileMenuOpen()).toBe(false);
-    component.toggleMobileMenu();
-    expect(component.mobileMenuOpen()).toBe(true);
-    component.closeMobileMenu();
-    expect(component.mobileMenuOpen()).toBe(false);
+    expect(component.menuOpen()).toBe(false);
+    component.toggleMenu();
+    expect(component.menuOpen()).toBe(true);
+    component.closeMenu();
+    expect(component.menuOpen()).toBe(false);
+  });
+
+  it('updates the admin header from the loaded profile event', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    const profile: ClienteApi = {
+      id_cliente: 7,
+      nombre: 'Mariana',
+      apellido_paterno: 'López',
+      apellido_materno: 'García',
+      telefono: '5551234567',
+      correo: 'mariana@aurum.test'
+    };
+
+    fixture.componentInstance.onProfileUpdated(
+      new CustomEvent<ClienteApi>('aurum-profile-updated', { detail: profile })
+    );
+
+    expect(fixture.componentInstance.adminDisplayName()).toBe('Mariana López García');
   });
 });
