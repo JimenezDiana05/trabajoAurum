@@ -11,7 +11,6 @@ import { ApiService, DireccionApi, Envio, EstadoEnvio, mensajeErrorApi } from '.
     <div class="tabs">
       <button [class.on]="tab()==='transito'" (click)="tab.set('transito')">En curso <i>{{transito().length}}</i></button>
       <button [class.on]="tab()==='entregados'" (click)="tab.set('entregados')">Entregados <i>{{entregados().length}}</i></button>
-      <button class="refresh" type="button" (click)="cargarEnvios()" [disabled]="cargando()">Actualizar</button>
     </div>
     @if (cargando()) {
       <div class="state" role="status">Cargando pedidos y envíos…</div>
@@ -104,8 +103,6 @@ import { ApiService, DireccionApi, Envio, EstadoEnvio, mensajeErrorApi } from '.
   </div>`,
   styles: [`
     .tabs i{background:var(--sel);border-radius:50%;padding:3px 8px;font-size:11px;font-style:normal;margin-left:8px}
-    .tabs .refresh{margin-left:auto;background:#fff;border:1px solid var(--line);padding:10px 16px;cursor:pointer}
-    .tabs .refresh:disabled{opacity:.55;cursor:not-allowed}
     .row{display:grid;grid-template-columns:138px 1fr 270px;margin-top:16px}
     .side{background:var(--soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
     .circ{width:62px;height:62px;border:1px solid var(--gold);border-radius:50%;display:grid;place-items:center;color:var(--gold);font-size:24px}
