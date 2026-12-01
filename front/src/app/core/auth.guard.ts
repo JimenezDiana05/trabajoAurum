@@ -11,6 +11,13 @@ export function authRoleFromId(id: unknown): AuthRole | null {
   return null;
 }
 
+export function authRoleFromResponse(response: {
+  id_rol: unknown;
+  tipo_rol: unknown;
+}): AuthRole | null {
+  return normalizeAuthRole(response.tipo_rol) ?? authRoleFromId(response.id_rol);
+}
+
 export function normalizeAuthRole(role: unknown): AuthRole | null {
   if (typeof role !== 'string') return null;
 
@@ -24,7 +31,7 @@ export function storedAuthRole(): AuthRole | null {
   if (typeof window === 'undefined') return null;
 
   try {
-    return normalizeAuthRole(localStorage.getItem(AUTH_ROLE_STORAGE_KEY));
+    return normalizeAuthRole(sessionStorage.getItem(AUTH_ROLE_STORAGE_KEY));
   } catch (error) {
     console.error('No se pudo leer el rol de la sesión.', error);
     return null;
