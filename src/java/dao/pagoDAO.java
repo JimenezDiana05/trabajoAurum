@@ -134,7 +134,7 @@ public class pagoDAO {
         return Encriptacion.desencriptar(monto);
     }
 
-    private pago mapear(ResultSet rs) throws Exception {
+    public pago mapear(ResultSet rs) throws Exception {
         pago objeto = new pago();
 
         objeto.setId_pago(rs.getInt("id_pago"));
