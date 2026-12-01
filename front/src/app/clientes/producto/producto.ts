@@ -282,6 +282,7 @@ export class Producto implements OnInit, AfterViewInit {
 
   private safeReturnUrl(url: string): string {
     if (!url.startsWith('/') || url.startsWith('//') || url.startsWith('/producto')) return '/catalogo';
+    if (url === '/' || url.startsWith('/#')) return `/inicio-cliente${url.slice(1)}`;
     return url;
   }
 

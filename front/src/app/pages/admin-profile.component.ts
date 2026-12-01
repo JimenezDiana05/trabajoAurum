@@ -91,6 +91,7 @@ export class AdminProfileComponent implements OnInit {
         this.perfil = this.datosPerfil(profile);
         this.mensaje = 'Tu perfil se guardó correctamente.';
         this.guardando = false;
+        window.dispatchEvent(new Event('aurum-profile-updated'));
       },
       error: error => {
         this.mensaje = mensajeErrorApi(error, 'No se pudo guardar tu perfil.');

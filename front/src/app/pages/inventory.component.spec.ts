@@ -107,6 +107,59 @@ describe('InventoryComponent', () => {
     expect(productoGuardado).toBeUndefined();
   });
 
+  it('rejects product names that contain digits and shows the field error', async () => {
+    componente.formularioVisible.set(true);
+    componente.nuevoProducto = {
+      id_categoria: 1,
+      nombre: 'Anillo 2',
+      descripcion: 'Anillo de plata esterlina',
+      precio: 1250,
+      peso: 4.5,
+      material: 'Plata',
+      kilates: null,
+      stock: 3,
+      imagen: ''
+    };
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const form = fixture.debugElement.query(By.directive(NgForm)).injector.get(NgForm);
+    componente.guardar(form);
+    fixture.detectChanges();
+
+    const error = fixture.nativeElement.querySelector('[name="nombre"] + .field-error') as HTMLElement;
+    expect(form.controls['nombre'].hasError('pattern')).toBe(true);
+    expect(error.textContent).toContain('no puede contener números');
+    expect(productoGuardado).toBeUndefined();
+  });
+
+  it('rejects zero weight and blank material with field-specific errors', async () => {
+    componente.formularioVisible.set(true);
+    componente.nuevoProducto = {
+      id_categoria: 1,
+      nombre: 'Anillo de plata',
+      descripcion: 'Anillo de plata esterlina',
+      precio: 1250,
+      peso: 0,
+      material: '  ',
+      kilates: null,
+      stock: 3,
+      imagen: ''
+    };
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const form = fixture.debugElement.query(By.directive(NgForm)).injector.get(NgForm);
+    componente.guardar(form);
+    fixture.detectChanges();
+
+    expect(form.controls['peso'].hasError('min')).toBe(true);
+    expect(form.controls['material'].hasError('required')).toBe(true);
+    expect(productoGuardado).toBeUndefined();
+    expect(fixture.nativeElement.textContent).toContain('El peso debe ser mayor que cero.');
+    expect(fixture.nativeElement.textContent).toContain('El material es obligatorio.');
+  });
+
   it('does not send a product with fractional stock', async () => {
     componente.formularioVisible.set(true);
     componente.nuevoProducto = {

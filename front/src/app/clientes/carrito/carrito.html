@@ -3,14 +3,14 @@
       <span class="hamburger" aria-hidden="true"><i></i><i></i></span>
       <span class="menu-label">Menú</span>
     </button>
-    <a class="wordmark" routerLink="/" aria-label="Aurum, ir al inicio"><span>AURUM</span><small>Alta joyería</small></a>
+    <a class="wordmark" routerLink="/inicio-cliente" aria-label="Aurum, ir al inicio"><span>AURUM</span><small>Alta joyería</small></a>
     <div class="header-actions">
       <div class="account-menu">
         <button class="icon-button account-link" type="button" aria-label="Abrir menú de usuario" aria-expanded="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.3"></circle><path d="M5.5 20c.5-3.5 2.8-5.3 6.5-5.3s6 1.8 6.5 5.3"></path></svg>
         </button>
         <nav class="account-dropdown" aria-label="Menú de usuario" hidden>
-          <p class="account-greeting">Hola, María</p>
+          <p class="account-greeting">Hola</p>
           <a routerLink="/perfil">Perfil</a>
           <a routerLink="/ayuda">Ayuda</a>
           <a routerLink="/cerrar-sesion">Cerrar sesión</a>
@@ -25,13 +25,13 @@
 
   <nav class="site-menu" id="site-menu" aria-label="Navegación principal" aria-hidden="true">
     <div class="menu-heading">
-      <a class="wordmark" routerLink="/">AURUM</a>
+      <a class="wordmark" routerLink="/inicio-cliente">AURUM</a>
       <button class="icon-button menu-close" type="button" aria-label="Cerrar menú">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>
       </button>
     </div>
     <ol class="menu-links">
-      <li><a routerLink="/"><span>01</span>Inicio</a></li>
+      <li><a routerLink="/inicio-cliente"><span>01</span>Inicio</a></li>
       <li><a routerLink="/catalogo"><span>02</span>Catálogo</a></li>
       <li><a routerLink="/pedidos"><span>03</span>Pedidos</a></li>
       <li><a routerLink="/carrito" aria-current="page"><span>04</span>Carrito <b class="menu-cart-count">0</b></a></li>
@@ -39,7 +39,7 @@
   </nav>
   <div class="menu-backdrop" hidden></div>
   <main class="cart-page">
-    <nav class="breadcrumb" aria-label="Migas de pan"><a routerLink="/">Inicio</a><span>›</span><strong>Carrito</strong></nav>
+    <nav class="breadcrumb" aria-label="Migas de pan"><a routerLink="/inicio-cliente">Inicio</a><span>›</span><strong>Carrito</strong></nav>
     <section class="cart-heading"><div><p class="eyebrow">Tu selección Aurum</p><h1>Carrito</h1></div><p class="selected-count">2 piezas seleccionadas</p></section>
     <section class="cart-layout">
       <div class="cart-list" id="cart-list">
@@ -57,7 +57,7 @@
     </section>
   </main>
   <footer class="site-footer">
-    <a class="wordmark" routerLink="/">AURUM</a>
+    <a class="wordmark" routerLink="/inicio-cliente">AURUM</a>
     <p>Joyas para toda una vida.</p>
     <small>Ciudad de México · 2025</small>
     <a class="back-to-top" href="#">Volver arriba ↑</a>

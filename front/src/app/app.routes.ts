@@ -1,7 +1,8 @@
 import { Routes } from '@angular/router';
 import { adminGuard, customerHomeGuard } from './core/auth.guard';
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', canActivate: [customerHomeGuard], loadComponent: () => import('./clientes/inicio/inicio').then(m => m.Inicio) },
+  { path: '', pathMatch: 'full', title: 'Iniciar sesión', loadComponent: () => import('./login/login').then(m => m.Login) },
+  { path: 'inicio-cliente', title: 'Inicio', canActivate: [customerHomeGuard], loadComponent: () => import('./clientes/inicio/inicio').then(m => m.Inicio) },
   { path: 'catalogo', title: 'Catálogo', loadComponent: () => import('./clientes/catalogo/catalogo').then(m => m.Catalogo) },
   { path: 'producto', title: 'Producto', loadComponent: () => import('./clientes/producto/producto').then(m => m.Producto) },
   { path: 'carrito', title: 'Carrito', loadComponent: () => import('./clientes/carrito/carrito').then(m => m.Carrito) },

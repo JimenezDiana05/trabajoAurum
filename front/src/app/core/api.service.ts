@@ -58,8 +58,21 @@ export interface Envio {
   ciudad: string;
   guia: string;
   estado: EstadoEnvio;
-  fechaEnvio: string;
+  fechaEnvio: string | null;
+  fechaEntrega: string | null;
   idDireccion: string;
+}
+
+export interface DireccionApi {
+  id_direccion: number;
+  id_cliente: number;
+  calle: string;
+  numero: string;
+  colonia: string;
+  cp: string;
+  ciudad: string;
+  estado: string;
+  referencias: string;
 }
 
 export interface ProductoCliente {
@@ -87,6 +100,7 @@ export interface PedidoCliente {
   id_pedido: number;
   fecha_pedido: string;
   total: number;
+  estado: EstadoEnvio;
   productos: Array<{
     id_producto: number;
     nombre: string;
@@ -189,10 +203,88 @@ export class ApiService {
     this.http.post<{ mensaje: string }>(`${this.url}/productos`, producto);
 
   ventas = () =>
-    this.http.get<DetalleVenta[]>(`${this.url}/ventas`);
+    forkJoin({
+      pedidos: this.http.get<Array<{
+        id_pedido: number;
+        id_cliente: number;
+        fecha_pedido: string;
+      }>>(`${this.url}/pedidos`),
+      detalles: this.http.get<Array<{
+        id_detalle: number;
+        id_pedido: number;
+        id_producto: number;
+        precio: number;
+      }>>(`${this.url}/detalles-pedido`),
+      clientes: this.http.get<ClienteApi[]>(`${this.url}/clientes`),
+      pagos: this.http.get<Array<{
+        id_pedido: number;
+        tipo: string;
+      }>>(`${this.url}/pagos`)
+    }).pipe(
+      map(({ pedidos, detalles, clientes, pagos }) => {
+        const pedidosPorId = new Map(pedidos.map(pedido => [pedido.id_pedido, pedido]));
+        const clientesPorId = new Map(clientes.map(cliente => [cliente.id_cliente, cliente]));
+        const pagosPorPedido = new Map(pagos.map(pago => [pago.id_pedido, pago]));
+
+        return detalles.flatMap(detalle => {
+          const pedido = pedidosPorId.get(detalle.id_pedido);
+          if (!pedido) return [];
+
+          const cliente = clientesPorId.get(pedido.id_cliente);
+          const nombreCliente = cliente
+            ? [cliente.nombre, cliente.apellido_paterno, cliente.apellido_materno]
+                .filter(Boolean).join(' ')
+            : `Cliente #${pedido.id_cliente}`;
+
+          return [{
+            idDetalle: String(detalle.id_detalle),
+            idPedido: String(detalle.id_pedido),
+            idProducto: String(detalle.id_producto),
+            cliente: nombreCliente,
+            fecha: pedido.fecha_pedido,
+            precioTotal: Number(detalle.precio),
+            tipoPago: pagosPorPedido.get(detalle.id_pedido)?.tipo ?? 'Pendiente'
+          }];
+        });
+      })
+    );
 
   envios = () =>
-    this.http.get<Envio[]>(`${this.url}/envios`);
+    this.http.get<Array<{
+      id_envio: number;
+      id_pedido: number;
+      id_direccion: number;
+      fecha_envio: string | null;
+      empresa: string | null;
+      num_pedido: string | null;
+      fecha_entrega: string | null;
+    }>>(`${this.url}/envios`).pipe(
+      map(envios => envios.map(envio => {
+        const estado: EstadoEnvio = envio.fecha_entrega
+          ? 'ENTREGADO'
+          : envio.fecha_envio
+            ? 'EN_TRANSITO'
+            : 'PROCESANDO';
+        return {
+          idEnvio: String(envio.id_envio),
+          idPedido: String(envio.id_pedido),
+          idDireccion: String(envio.id_direccion),
+          paqueteria: envio.empresa ?? 'Sin paquetería',
+          producto: `Pedido ${envio.id_pedido}`,
+          ciudad: `Dirección ${envio.id_direccion}`,
+          guia: envio.num_pedido ?? 'Pendiente',
+          fechaEnvio: envio.fecha_envio,
+          fechaEntrega: envio.fecha_entrega,
+          estado
+        };
+      }))
+    );
+
+  direccion = (id: number) =>
+    this.http.get<DireccionApi>(
+      `${this.url}/direcciones?id=${encodeURIComponent(id)}`,
+      { withCredentials: true }
+    );
 
   catalogoCliente = () =>
     this.productos().pipe(
@@ -260,9 +352,21 @@ export class ApiService {
     );
 
   misPedidos = () =>
-    this.http.get<PedidoCliente[]>(
-      `${this.url}/mis-pedidos`,
-      { withCredentials: true }
+    forkJoin({
+      pedidos: this.http.get<Omit<PedidoCliente, 'estado'>[]>(
+        `${this.url}/mis-pedidos`,
+        { withCredentials: true }
+      ),
+      envios: this.envios()
+    }).pipe(
+      map(({ pedidos, envios }) => {
+        const estadoPorPedido = new Map(envios.map(envio => [envio.idPedido, envio.estado]));
+        return pedidos.map(pedido => {
+          const estado: EstadoEnvio =
+            estadoPorPedido.get(String(pedido.id_pedido)) ?? 'PEDIDO_CONFIRMADO';
+          return { ...pedido, estado };
+        });
+      })
     );
 
   crearPedido = (data: CheckoutRequest) =>

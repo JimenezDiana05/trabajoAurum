@@ -1,6 +1,8 @@
-import { Component, HostListener, inject, signal } from '@angular/core';
+import { Component, HostListener, computed, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs';
+import { ApiService, ClienteApi, mensajeErrorApi } from './core/api.service';
+import { AUTH_ROLE_STORAGE_KEY, normalizeAuthRole } from './core/auth.guard';
 
 @Component({
   selector: 'app-root', standalone: true, imports: [RouterOutlet, RouterLink, RouterLinkActive],
@@ -24,13 +26,13 @@ import { filter } from 'rxjs';
         <div class="admin-account-menu">
           <button class="user" type="button" aria-label="Abrir menú de administración"
             [attr.aria-expanded]="accountMenuOpen()" (click)="toggleAccountMenu($event)">
-            <span class="av serif">ML</span>
-            <span><span class="serif">Mariana López</span>
+            <span class="av serif">{{adminInitials()}}</span>
+            <span><span class="serif">{{adminDisplayName() || 'Cargando perfil…'}}</span>
               <span class="eyebrow" style="display:block;font-size:8px;color:var(--mute)">Administradora</span></span>
           </button>
           @if (accountMenuOpen()) {
             <nav class="admin-account-dropdown" aria-label="Menú de administración" (click)="$event.stopPropagation()">
-              <p>Hola, Mariana</p>
+              <p>Hola, {{adminDisplayName() || 'Cargando perfil…'}}</p>
               <a routerLink="/admin/perfil" (click)="closeAccountMenu()">Perfil</a>
               <a routerLink="/admin/ayuda" (click)="closeAccountMenu()">Ayuda</a>
               <a routerLink="/cerrar-sesion" (click)="closeAccountMenu()">Cerrar sesión</a>
@@ -67,8 +69,12 @@ import { filter } from 'rxjs';
 })
 export class AppComponent {
   private readonly router = inject(Router);
+  private readonly api = inject(ApiService);
   isAdminRoute = signal(false);
   accountMenuOpen = signal(false);
+  adminDisplayName = signal('');
+  adminInitials = computed(() => this.adminDisplayName()
+    .split(/\s+/).filter(Boolean).slice(0, 2).map(name => name[0]).join('').toLocaleUpperCase('es') || 'A');
 
   nav = [{ path: '/inicio', label: 'Inicio', icon: '⌂' }, { path: '/inventario', label: 'Inventario', icon: '▢' },
          { path: '/ventas', label: 'Ventas', icon: '▥' }, { path: '/envios', label: 'Envíos', icon: '⛟' }];
@@ -77,7 +83,10 @@ export class AppComponent {
     this.updateLayout(this.router.url);
     this.router.events.pipe(
       filter((event): event is NavigationEnd => event instanceof NavigationEnd)
-    ).subscribe(event => this.updateLayout(event.urlAfterRedirects));
+    ).subscribe(event => {
+      this.updateLayout(event.urlAfterRedirects);
+      this.actualizarNombreCuenta();
+    });
   }
 
   toggleAccountMenu(event: Event): void {
@@ -99,8 +108,56 @@ export class AppComponent {
     this.closeAccountMenu();
   }
 
+  @HostListener('window:aurum-profile-updated')
+  onProfileUpdated(): void {
+    this.actualizarNombreCuenta();
+  }
+
   private updateLayout(url: string): void {
     const path = url.split(/[?#]/, 1)[0];
     this.isAdminRoute.set(['/inicio', '/inventario', '/ventas', '/envios', '/admin/perfil', '/admin/ayuda'].includes(path));
+  }
+
+  private actualizarNombreCuenta(): void {
+    let role: ReturnType<typeof normalizeAuthRole>;
+    try {
+      role = normalizeAuthRole(sessionStorage.getItem(AUTH_ROLE_STORAGE_KEY));
+    } catch (error) {
+      console.error('No se pudo leer el rol de la sesión.', error);
+      return;
+    }
+
+    if (role === 'Administrador' && this.isAdminRoute()) {
+      this.api.perfilAdministrador().subscribe({
+        next: profile => this.adminDisplayName.set(this.nombreCompleto(profile)),
+        error: error => this.adminDisplayName.set(
+          mensajeErrorApi(error, 'No se pudo cargar el perfil')
+        )
+      });
+      return;
+    }
+
+    if (role === 'Cliente' && typeof document !== 'undefined') {
+      this.api.perfil().subscribe({
+        next: profile => this.actualizarSaludoCliente(profile),
+        error: error => {
+          const message = mensajeErrorApi(error, 'No se pudo cargar el perfil');
+          document.querySelectorAll<HTMLElement>('.account-greeting')
+            .forEach(element => element.textContent = message);
+        }
+      });
+    }
+  }
+
+  private actualizarSaludoCliente(profile: ClienteApi): void {
+    const nombre = this.nombreCompleto(profile);
+    const greeting = nombre ? `Hola, ${nombre}` : 'Perfil incompleto';
+    document.querySelectorAll<HTMLElement>('.account-greeting')
+      .forEach(element => element.textContent = greeting);
+  }
+
+  private nombreCompleto(profile: ClienteApi): string {
+    return [profile.nombre, profile.apellido_paterno, profile.apellido_materno]
+      .filter(Boolean).join(' ').trim();
   }
 }

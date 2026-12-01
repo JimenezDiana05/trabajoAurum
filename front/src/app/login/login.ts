@@ -50,7 +50,7 @@ export class Login implements AfterViewInit {
             return;
           }
 
-          void this.router.navigateByUrl(role === 'Administrador' ? '/inicio' : '/');
+          void this.router.navigateByUrl(role === 'Administrador' ? '/inicio' : '/inicio-cliente');
         },
         error: error => {
           message.textContent = mensajeErrorApi(error, 'No se pudo iniciar sesión. Intenta nuevamente.');

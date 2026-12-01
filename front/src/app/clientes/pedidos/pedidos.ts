@@ -85,20 +85,27 @@ export class Pedidos implements AfterViewInit {
     this.api.misPedidos().subscribe({
       next: orders => {
         if (!newOrders) return;
-        const cards = orders.map(order => this.createOrderCard(order));
-        if (cards.length) {
-          newOrders.replaceChildren(...cards);
-          orderStatus.remove();
-        } else {
-          orderStatus.textContent = 'Aún no tienes pedidos registrados.';
+        const active = orders.filter(order => order.estado !== 'ENTREGADO');
+        const delivered = orders.filter(order => order.estado === 'ENTREGADO');
+        const activeCards = active.map(order => this.createOrderCard(order));
+        const deliveredCards = delivered.map(order => this.createOrderCard(order));
+        newOrders.replaceChildren(...activeCards);
+        if (activeCards.length === 0) {
+          orderStatus.textContent = 'No tienes pedidos activos.';
+          newOrders.append(orderStatus);
         }
         const tabs = [...document.querySelectorAll<HTMLElement>('.order-tab')];
-        if (tabs[0]) tabs[0].querySelector('b')!.textContent = String(orders.length);
-        if (tabs[1]) tabs[1].querySelector('b')!.textContent = '0';
-        const deliveredEmpty = document.createElement('p');
-        deliveredEmpty.className = 'order-empty';
-        deliveredEmpty.textContent = 'No hay pedidos entregados para mostrar.';
-        deliveredOrders?.append(deliveredEmpty);
+        if (tabs[0]) tabs[0].querySelector('b')!.textContent = String(active.length);
+        if (tabs[1]) tabs[1].querySelector('b')!.textContent = String(delivered.length);
+        if (deliveredOrders) {
+          deliveredOrders.replaceChildren(...deliveredCards);
+          if (deliveredCards.length === 0) {
+            const deliveredEmpty = document.createElement('p');
+            deliveredEmpty.className = 'order-empty';
+            deliveredEmpty.textContent = 'No hay pedidos entregados para mostrar.';
+            deliveredOrders.append(deliveredEmpty);
+          }
+        }
       },
       error: error => {
         orderStatus.textContent = mensajeErrorApi(error, 'No se pudieron cargar tus pedidos.');
@@ -153,25 +160,31 @@ export class Pedidos implements AfterViewInit {
     info.className = 'order-info';
     const status = document.createElement('p');
     status.className = 'status';
-    status.textContent = 'Pago pendiente';
+    status.textContent = this.estadoPedido(order.estado);
     const title = document.createElement('h2');
     title.textContent = order.productos.map(product => product.nombre).join(', ') || 'Pedido';
     const number = document.createElement('small');
     number.textContent = `N.º de pedido ${order.id_pedido}`;
     info.append(status, title, number);
 
-    const shipping = this.orderMeta('Envío', 'Pendiente de preparación');
+    const shipping = this.orderMeta('Envío', this.estadoPedido(order.estado));
     const date = this.orderMeta('Fecha del pedido', new Date(order.fecha_pedido).toLocaleDateString('es-MX'));
     const total = this.orderMeta('Monto', new Intl.NumberFormat('es-MX', {
       style: 'currency', currency: 'MXN', maximumFractionDigits: 0
     }).format(order.total));
-    const detail = document.createElement('a');
-    detail.className = 'detail-link';
-    detail.href = `/producto?id=${encodeURIComponent(firstProduct?.id_producto ?? '')}&back=%2Fpedidos`;
-    detail.textContent = 'Ver producto';
-    if (!firstProduct) detail.hidden = true;
-    card.append(image, info, shipping, date, total, detail);
+    card.append(image, info, shipping, date, total);
     return card;
+  }
+
+  private estadoPedido(estado: PedidoCliente['estado']): string {
+    const etiquetas: Record<PedidoCliente['estado'], string> = {
+      PEDIDO_CONFIRMADO: 'Pedido confirmado',
+      PROCESANDO: 'En bodega',
+      EN_TRANSITO: 'En tránsito',
+      EN_REPARTO: 'En reparto',
+      ENTREGADO: 'Entregado'
+    };
+    return etiquetas[estado];
   }
 
   private orderMeta(label: string, value: string): HTMLElement {

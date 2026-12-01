@@ -103,6 +103,7 @@ export class Perfil implements AfterViewInit {
       }).subscribe({
         next: () => {
           if (message) message.textContent = 'Tu perfil se guardó correctamente.';
+          window.dispatchEvent(new Event('aurum-profile-updated'));
           if (submit) submit.disabled = false;
         },
         error: error => {

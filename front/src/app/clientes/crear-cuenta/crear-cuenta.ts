@@ -72,7 +72,7 @@ export class CrearCuenta implements AfterViewInit {
         correo: String(data.get('email') || '').trim(),
         contrasena: String(data.get('password') || '')
       }).subscribe({
-        next: () => void this.router.navigateByUrl('/'),
+        next: () => void this.router.navigateByUrl('/login'),
         error: error => {
           message.textContent = mensajeErrorApi(error, 'No se pudo crear la cuenta. Intenta nuevamente.');
           submit.disabled = false;

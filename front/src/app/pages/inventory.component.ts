@@ -37,7 +37,14 @@ import {
         <form #productForm="ngForm" (ngSubmit)="guardar(productForm)">
           <div class="form-grid">
             <label>Nombre del producto
-              <input name="nombre" [(ngModel)]="nuevoProducto.nombre" required maxlength="120">
+              <input name="nombre" #nombre="ngModel" [(ngModel)]="nuevoProducto.nombre" required
+                pattern="[^0-9]*[A-Za-zÁÉÍÓÚÜÑáéíóúüñ][^0-9]*" maxlength="120">
+              @if (nombre.touched && nombre.invalid) {
+                <small class="field-error" role="alert">
+                  @if (nombre.hasError('required')) { El nombre es obligatorio. }
+                  @else { El nombre no puede contener números. }
+                </small>
+              }
             </label>
             <label>Categoría
               <select name="id_categoria" [(ngModel)]="nuevoProducto.id_categoria" required>
@@ -51,19 +58,41 @@ import {
               <textarea name="descripcion" [(ngModel)]="nuevoProducto.descripcion" required maxlength="1000" rows="3"></textarea>
             </label>
             <label>Precio (MXN)
-              <input name="precio" type="number" [(ngModel)]="nuevoProducto.precio" min="0.01" step="0.01" required>
+              <input name="precio" #precio="ngModel" type="number" [(ngModel)]="nuevoProducto.precio" min="0.01" step="0.01" required>
+              @if (precio.touched && precio.invalid) {
+                <small class="field-error" role="alert">
+                  @if (precio.hasError('required')) { El precio es obligatorio. }
+                  @else { El precio debe ser mayor que cero. }
+                </small>
+              }
             </label>
             <label>Peso (g)
-              <input name="peso" type="number" [(ngModel)]="nuevoProducto.peso" min="0.01" step="0.001" required>
+              <input name="peso" #peso="ngModel" type="number" [(ngModel)]="nuevoProducto.peso" min="0.01" step="0.001" required>
+              @if (peso.touched && peso.invalid) {
+                <small class="field-error" role="alert">
+                  @if (peso.hasError('required')) { El peso es obligatorio. }
+                  @else { El peso debe ser mayor que cero. }
+                </small>
+              }
             </label>
             <label>Material
-              <input name="material" [(ngModel)]="nuevoProducto.material" required maxlength="80">
+              <input name="material" #material="ngModel" [(ngModel)]="nuevoProducto.material" required maxlength="80">
+              @if (material.touched && (material.invalid || !nuevoProducto.material.trim())) {
+                <small class="field-error" role="alert">El material es obligatorio.</small>
+              }
             </label>
             <label>Kilates (opcional)
               <input name="kilates" type="number" [(ngModel)]="nuevoProducto.kilates" min="0" step="0.01">
             </label>
             <label>Existencias
-              <input name="stock" type="number" [(ngModel)]="nuevoProducto.stock" min="0" step="1" required>
+              <input name="stock" #stock="ngModel" type="number" [(ngModel)]="nuevoProducto.stock" min="0" step="1" required>
+              @if (stock.touched && stock.invalid) {
+                <small class="field-error" role="alert">
+                  @if (stock.hasError('required')) { Las existencias son obligatorias. }
+                  @else if (stock.hasError('min')) { Las existencias no pueden ser negativas. }
+                  @else { Las existencias deben ser un número entero. }
+                </small>
+              }
             </label>
             <label class="wide">URL de imagen (opcional)
               <input name="imagen" type="url" pattern="https?://.+" [(ngModel)]="nuevoProducto.imagen" placeholder="https://...">
@@ -120,6 +149,7 @@ import {
     .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
     .form-grid label{display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--ink)}
     .form-grid input,.form-grid select,.form-grid textarea{box-sizing:border-box;width:100%;padding:12px;border:1px solid var(--line);border-radius:0;background:#fff;color:var(--ink);font:inherit}
+    .field-error{color:#a42d26;font-size:12px}
     .form-grid textarea{resize:vertical}
     .form-grid .wide{grid-column:1/-1}
     .form-actions{justify-content:flex-end;margin-top:22px}
@@ -209,6 +239,9 @@ export class InventoryComponent {
   }
 
   guardar(form: NgForm): void {
+    if (!this.nuevoProducto.material.trim()) {
+      form.controls['material']?.setErrors({ required: true });
+    }
     if (!form.valid || this.guardando()) {
       form.control.markAllAsTouched();
       return;
