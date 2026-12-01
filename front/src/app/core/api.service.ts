@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { catchError, forkJoin, map, Observable, shareReplay, throwError, timeout } from 'rxjs';
+import { catchError, forkJoin, map, Observable, of, shareReplay, throwError, timeout } from 'rxjs';
 import { environment } from '../../environments/environment';
 
 export interface Producto {
@@ -57,6 +57,11 @@ export interface DetalleVenta {
   tipoPago: string;
 }
 
+export interface ResultadoVentasAdmin {
+  ventas: DetalleVenta[];
+  advertencias: string[];
+}
+
 export type EstadoEnvio =
   | 'PEDIDO_CONFIRMADO'
   | 'PROCESANDO'
@@ -78,6 +83,11 @@ export interface Envio {
   fechaEnvio: string | null;
   fechaEntrega: string | null;
   idDireccion: string;
+}
+
+export interface ResultadoEnviosAdmin {
+  envios: Envio[];
+  advertencias: string[];
 }
 
 export interface EnvioFechasRequest {
@@ -260,28 +270,53 @@ export class ApiService {
   crearProducto = (producto: NuevoProducto) =>
     this.http.post<{ mensaje: string }>(`${this.url}/productos`, producto);
 
-  ventas = () =>
-    forkJoin({
-      pedidos: this.http.get<Array<{
+  ventas = () => forkJoin({
+    pedidos: this.consultaOpcional(
+      this.http.get<Array<{
         id_pedido: number;
         id_cliente: number;
         fecha_pedido: string;
+        total: number;
       }>>(`${this.url}/pedidos`),
-      detalles: this.http.get<Array<{
+      [],
+      'No se pudieron consultar los pedidos.'
+    ),
+    detalles: this.consultaOpcional(
+      this.http.get<Array<{
         id_detalle: number;
         id_pedido: number;
         id_producto: number;
         precio: number;
       }>>(`${this.url}/detalles-pedido`),
-      clientes: this.http.get<ClienteApi[]>(`${this.url}/clientes`),
-      pagos: this.http.get<Array<{
+      [],
+      'No se pudieron consultar los productos de cada pedido.'
+    ),
+    clientes: this.consultaOpcional(
+      this.http.get<ClienteApi[]>(`${this.url}/clientes`),
+      [],
+      'No se pudieron consultar los nombres de los clientes.'
+    ),
+    pagos: this.consultaOpcional(
+      this.http.get<Array<{
         id_pedido: number;
         tipo: string;
       }>>(`${this.url}/pagos`),
-      productos: this.productosApi()
-    }).pipe(
-      timeout({ first: 15_000 }),
-      map(({ pedidos, detalles, clientes, pagos, productos }) => {
+      [],
+      'No se pudieron consultar los tipos de pago.'
+    ),
+    productos: this.consultaOpcional(
+      this.productosApi(),
+      [],
+      'No se pudieron consultar los nombres de los productos.'
+    )
+  }).pipe(
+      map(({ pedidos: pedidosResult, detalles: detallesResult, clientes: clientesResult,
+        pagos: pagosResult, productos: productosResult }): ResultadoVentasAdmin => {
+        const pedidos = pedidosResult.valor;
+        const detalles = detallesResult.valor;
+        const clientes = clientesResult.valor;
+        const pagos = pagosResult.valor;
+        const productos = productosResult.valor;
         const pedidosPorId = new Map(pedidos.map(pedido => [pedido.id_pedido, pedido]));
         const clientesPorId = new Map(clientes.map(cliente => [cliente.id_cliente, cliente]));
         const pagosPorPedido = new Map(pagos.map(pago => [pago.id_pedido, pago]));
@@ -290,16 +325,17 @@ export class ApiService {
           producto.nombre
         ]));
         const ventasPorPedidoProducto = new Map<string, DetalleVenta>();
+        const pedidoIdsConDetalle = new Set<number>();
 
         for (const detalle of detalles) {
+          pedidoIdsConDetalle.add(detalle.id_pedido);
           const pedido = pedidosPorId.get(detalle.id_pedido);
-          if (!pedido) continue;
 
-          const cliente = clientesPorId.get(pedido.id_cliente);
+          const cliente = pedido ? clientesPorId.get(pedido.id_cliente) : undefined;
           const nombreCliente = cliente
             ? [cliente.nombre, cliente.apellido_paterno, cliente.apellido_materno]
                 .filter(Boolean).join(' ')
-            : `Cliente #${pedido.id_cliente}`;
+            : pedido ? `Cliente #${pedido.id_cliente}` : `Pedido #${detalle.id_pedido}`;
           const key = `${detalle.id_pedido}:${detalle.id_producto}`;
           const ventaExistente = ventasPorPedidoProducto.get(key);
           if (ventaExistente) {
@@ -315,13 +351,40 @@ export class ApiService {
               `Producto #${detalle.id_producto}`,
             cantidad: 1,
             cliente: nombreCliente,
-            fecha: pedido.fecha_pedido,
+            fecha: pedido?.fecha_pedido ?? '',
             precioTotal: Number(detalle.precio),
             tipoPago: pagosPorPedido.get(detalle.id_pedido)?.tipo ?? 'Pendiente'
           });
         }
 
-        return [...ventasPorPedidoProducto.values()];
+        for (const pedido of pedidos) {
+          if (pedidoIdsConDetalle.has(pedido.id_pedido)) continue;
+          const cliente = clientesPorId.get(pedido.id_cliente);
+          const nombreCliente = cliente
+            ? [cliente.nombre, cliente.apellido_paterno, cliente.apellido_materno]
+                .filter(Boolean).join(' ')
+            : `Cliente #${pedido.id_cliente}`;
+          ventasPorPedidoProducto.set(`pedido:${pedido.id_pedido}`, {
+            idDetalle: `pedido-${pedido.id_pedido}`,
+            idPedido: String(pedido.id_pedido),
+            idProducto: '-',
+            nombreProducto: 'Detalles no disponibles',
+            cantidad: 0,
+            cliente: nombreCliente,
+            fecha: pedido.fecha_pedido,
+            precioTotal: Number(pedido.total) || 0,
+            tipoPago: pagosPorPedido.get(pedido.id_pedido)?.tipo ?? 'Pendiente'
+          });
+        }
+
+        const advertencias = [
+          pedidosResult.advertencia,
+          detallesResult.advertencia,
+          clientesResult.advertencia,
+          pagosResult.advertencia,
+          productosResult.advertencia
+        ].filter((advertencia): advertencia is string => advertencia !== null);
+        return { ventas: [...ventasPorPedidoProducto.values()], advertencias };
       })
     );
 
@@ -360,9 +423,9 @@ export class ApiService {
       }))
     );
 
-  enviosAdministrativos = () =>
-    forkJoin({
-      envios: this.http.get<Array<{
+  enviosAdministrativos = () => forkJoin({
+    envios: this.consultaOpcional(
+      this.http.get<Array<{
         id_envio: number;
         id_pedido: number;
         id_direccion: number;
@@ -372,18 +435,37 @@ export class ApiService {
         fecha_entrega: string | null;
         estado: EstadoEnvioPersistido | null;
       }>>(`${this.url}/envios`),
-      pedidos: this.http.get<Array<{
+      [],
+      'No se pudieron consultar los envíos registrados.'
+    ),
+    pedidos: this.consultaOpcional(
+      this.http.get<Array<{
         id_pedido: number;
         id_direccion: number;
       }>>(`${this.url}/pedidos`),
-      detalles: this.http.get<Array<{
+      [],
+      'No se pudieron consultar los pedidos sin envío.'
+    ),
+    detalles: this.consultaOpcional(
+      this.http.get<Array<{
         id_pedido: number;
         id_producto: number;
       }>>(`${this.url}/detalles-pedido`),
-      productos: this.productosApi()
-    }).pipe(
-      timeout({ first: 15_000 }),
-      map(({ envios, pedidos, detalles, productos }) => {
+      [],
+      'No se pudieron consultar los productos de los pedidos.'
+    ),
+    productos: this.consultaOpcional(
+      this.productosApi(),
+      [],
+      'No se pudieron consultar los nombres de los productos.'
+    )
+  }).pipe(
+      map(({ envios: enviosResult, pedidos: pedidosResult, detalles: detallesResult,
+        productos: productosResult }): ResultadoEnviosAdmin => {
+        const envios = enviosResult.valor;
+        const pedidos = pedidosResult.valor;
+        const detalles = detallesResult.valor;
+        const productos = productosResult.valor;
         const nombreProductoPorId = new Map(productos.map(producto => [
           producto.id_producto,
           producto.nombre
@@ -444,9 +526,32 @@ export class ApiService {
           });
         }
 
-        return resultado.sort((a, b) => Number(b.idPedido) - Number(a.idPedido));
+        const advertencias = [
+          enviosResult.advertencia,
+          pedidosResult.advertencia,
+          detallesResult.advertencia,
+          productosResult.advertencia
+        ].filter((advertencia): advertencia is string => advertencia !== null);
+        return {
+          envios: resultado.sort((a, b) => Number(b.idPedido) - Number(a.idPedido)),
+          advertencias
+        };
       })
     );
+  private consultaOpcional<T>(
+    solicitud: Observable<T>,
+    valorAlternativo: T,
+    aviso: string
+  ): Observable<{ valor: T; advertencia: string | null }> {
+    return solicitud.pipe(
+      timeout({ first: 15_000 }),
+      map(valor => ({ valor, advertencia: null as string | null })),
+      catchError(error => of<{ valor: T; advertencia: string | null }>({
+        valor: valorAlternativo,
+        advertencia: `${aviso} ${mensajeErrorApi(error, '')}`.trim()
+      }))
+    );
+  }
 
   crearEnvio = (envio: EnvioFechasRequest & {
     id_pedido: number;

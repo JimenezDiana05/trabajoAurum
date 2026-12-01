@@ -23,6 +23,14 @@ import { ApiService, DetalleVenta, mensajeErrorApi } from '../core/api.service';
           <button type="button" class="retry" (click)="cargarVentas()">Reintentar</button>
         </p>
       }
+      @if (!cargando() && advertencias().length) {
+        <div class="warnings" role="status">
+          <strong>Algunos datos no están disponibles:</strong>
+          <ul>@for (advertencia of advertencias(); track advertencia) {
+            <li>{{advertencia}}</li>
+          }</ul>
+        </div>
+      }
       @if (cargando()) {
         <p role="status" style="padding:0 28px 20px">Cargando ventas…</p>
       } @else if (!errorCarga()) {
@@ -30,11 +38,13 @@ import { ApiService, DetalleVenta, mensajeErrorApi } from '../core/api.service';
           <tr><th>Pedido</th><th>Producto</th><th>Cantidad</th><th>Cliente</th><th>Fecha</th><th>Total</th><th>Tipo de pago</th></tr>
           @for (v of ventas(); track v.idPedido + '-' + v.idProducto) {
             <tr><td class="id">{{v.idPedido}}</td><td><b>{{v.nombreProducto}}</b><small class="product-id">ID {{v.idProducto}}</small></td>
-              <td>{{v.cantidad}}</td><td><b>{{v.cliente}}</b></td>
+              <td>{{v.cantidad || '—'}}</td><td><b>{{v.cliente}}</b></td>
               <td>{{v.fecha | date:'d MMM · HH:mm'}}</td><td><b>{{v.precioTotal | currency:'MXN':'symbol-narrow':'1.0-0'}}</b></td>
               <td><span class="pill">{{v.tipoPago}}</span></td></tr>
           } @empty {
-            <tr><td colspan="7" class="empty">Todavía no hay ventas registradas.</td></tr>
+            <tr><td colspan="7" class="empty">
+              {{advertencias().length ? 'No se pudieron recuperar los registros; revisa los avisos.' : 'Todavía no hay ventas registradas.'}}
+            </td></tr>
           }
         </table></div>
       }
@@ -46,6 +56,8 @@ import { ApiService, DetalleVenta, mensajeErrorApi } from '../core/api.service';
     .retry{margin-left:10px;padding:8px 12px;border:1px solid var(--line);background:#fff;cursor:pointer}
     .empty{text-align:center;padding:24px;color:var(--mute)}
     .product-id{display:block;color:var(--mute);font-size:11px;margin-top:3px}
+    .warnings{margin:0 28px 20px;padding:12px 16px;border-left:3px solid #bd8d43;background:#fcf8ef;color:#70501f;font-size:12px}
+    .warnings ul{margin:6px 0 0;padding-left:18px}
     @media(max-width:900px){
       .page{padding:40px 5%}
       .head h1{font-size:clamp(48px,8vw,64px)}
@@ -70,6 +82,7 @@ import { ApiService, DetalleVenta, mensajeErrorApi } from '../core/api.service';
 export class SalesComponent {
   private api = inject(ApiService);
   ventas = signal<DetalleVenta[]>([]);
+  advertencias = signal<string[]>([]);
   cargando = signal(true);
   errorCarga = signal('');
   hoy = computed(() => this.ventas().filter(v => new Date(v.fecha).toDateString() === new Date().toDateString()));
@@ -85,9 +98,11 @@ export class SalesComponent {
   cargarVentas(): void {
     this.cargando.set(true);
     this.errorCarga.set('');
+    this.advertencias.set([]);
     this.api.ventas().subscribe({
-      next: ventas => {
-        this.ventas.set(ventas);
+      next: resultado => {
+        this.ventas.set(resultado.ventas);
+        this.advertencias.set(resultado.advertencias);
         this.cargando.set(false);
       },
       error: error => {

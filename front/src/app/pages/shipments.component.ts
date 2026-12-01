@@ -19,7 +19,16 @@ import { ApiService, DireccionApi, Envio, EstadoEnvio, mensajeErrorApi } from '.
       <div class="state is-error" role="alert">{{errorCarga()}}
         <button class="btn" type="button" (click)="cargarEnvios()">Reintentar</button>
       </div>
-    } @else if (lista().length) {
+    } @else {
+      @if (advertencias().length) {
+        <div class="state is-warning" role="status">
+          <strong>Algunos datos no están disponibles:</strong>
+          <ul>@for (advertencia of advertencias(); track advertencia) {
+            <li>{{advertencia}}</li>
+          }</ul>
+        </div>
+      }
+      @if (lista().length) {
       @if (mensajeEstado()) { <p class="state is-success" role="status">{{mensajeEstado()}}</p> }
       @if (errorEstado()) { <p class="state is-error" role="alert">{{errorEstado()}}</p> }
       @for (e of lista(); track e.idEnvio) {
@@ -61,8 +70,11 @@ import { ApiService, DireccionApi, Envio, EstadoEnvio, mensajeErrorApi } from '.
           <button class="btn" (click)="verDetalles(e)">👁 Ver detalles</button>
         </div>
       </div>}
-    } @else {
-      <div class="state">Sin pedidos en esta sección.</div>
+      } @else {
+        <div class="state">
+          {{advertencias().length ? 'No se pudieron recuperar registros; revisa los avisos.' : 'Sin pedidos en esta sección.'}}
+        </div>
+      }
     }
     @if (detalleSeleccionado(); as envio) {
       <section class="card shipment-details" role="dialog" aria-modal="true" aria-labelledby="shipment-details-title">
@@ -115,6 +127,8 @@ import { ApiService, DireccionApi, Envio, EstadoEnvio, mensajeErrorApi } from '.
     .detail-grid small{color:var(--gold);font-size:10px;letter-spacing:.1em;text-transform:uppercase}
     .detail-grid strong{font-size:14px;font-weight:400}
     .detail-error,.state.is-error{color:#a42d26}
+    .state.is-warning{margin-top:16px;border-left:3px solid #bd8d43;background:#fcf8ef;color:#70501f}
+    .state.is-warning ul{margin:6px 0 0;padding-left:18px}
     .state.is-success{color:#276749}
     .state-editor{display:flex;flex-direction:column;gap:6px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
     .state-editor select{padding:10px;border:1px solid var(--line);background:#fff;color:var(--ink);font:13px 'DM Sans';letter-spacing:normal;text-transform:none}
@@ -152,6 +166,7 @@ export class ShipmentsComponent {
   tab = signal<'transito'|'entregados'>('transito'); envios = signal<Envio[]>([]);
   cargando = signal(true);
   errorCarga = signal('');
+  advertencias = signal<string[]>([]);
   estadoGuardando = signal<string | null>(null);
   estadoSeleccionado = signal<Record<string, EstadoEnvio>>({});
   mensajeEstado = signal('');
@@ -175,9 +190,11 @@ export class ShipmentsComponent {
   cargarEnvios(): void {
     this.cargando.set(true);
     this.errorCarga.set('');
+    this.advertencias.set([]);
     this.api.enviosAdministrativos().subscribe({
-      next: envios => {
-        this.envios.set(envios);
+      next: resultado => {
+        this.envios.set(resultado.envios);
+        this.advertencias.set(resultado.advertencias);
         this.estadoSeleccionado.set({});
         this.cargando.set(false);
       },

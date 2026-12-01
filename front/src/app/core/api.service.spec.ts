@@ -1,7 +1,13 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { ApiService, DetalleVenta, Envio, NuevoProducto, PedidoCliente } from './api.service';
+import {
+  ApiService,
+  Envio,
+  NuevoProducto,
+  PedidoCliente,
+  ResultadoVentasAdmin
+} from './api.service';
 
 describe('ApiService', () => {
   let api: ApiService;
@@ -18,13 +24,14 @@ describe('ApiService', () => {
   afterEach(() => http.verify());
 
   it('groups matching product lines into one sale with the correct quantity and total', () => {
-    let sales: DetalleVenta[] = [];
-    api.ventas().subscribe(result => sales = result);
+    let result: ResultadoVentasAdmin | undefined;
+    api.ventas().subscribe(value => result = value);
 
     http.expectOne('/api/pedidos').flush([{
       id_pedido: 12,
       id_cliente: 4,
-      fecha_pedido: '2026-12-01T10:00:00'
+      fecha_pedido: '2026-12-01T10:00:00',
+      total: 2500
     }]);
     http.expectOne('/api/detalles-pedido').flush([
       {
@@ -64,7 +71,7 @@ describe('ApiService', () => {
       stock: 3
     }]);
 
-    expect(sales).toEqual([{
+    expect(result?.ventas).toEqual([{
       idDetalle: '23',
       idPedido: '12',
       idProducto: '9',
@@ -75,6 +82,81 @@ describe('ApiService', () => {
       precioTotal: 2500,
       tipoPago: 'Tarjeta'
     }]);
+    expect(result?.advertencias).toEqual([]);
+  });
+
+  it('keeps sales visible and reports a warning when the payments endpoint fails', () => {
+    let result: ResultadoVentasAdmin | undefined;
+    api.ventas().subscribe(value => result = value);
+
+    http.expectOne('/api/pedidos').flush([{
+      id_pedido: 12,
+      id_cliente: 4,
+      fecha_pedido: '2026-12-01T10:00:00',
+      total: 2500
+    }]);
+    http.expectOne('/api/detalles-pedido').flush([{
+      id_detalle: 23,
+      id_pedido: 12,
+      id_producto: 9,
+      precio: 2500
+    }]);
+    http.expectOne('/api/clientes').flush([{
+      id_cliente: 4,
+      nombre: 'Diana',
+      apellido_paterno: 'Jiménez',
+      apellido_materno: 'López',
+      telefono: '',
+      correo: 'diana@example.test'
+    }]);
+    http.expectOne('/api/pagos').flush(
+      { mensaje: 'Servicio temporalmente no disponible.' },
+      { status: 503, statusText: 'Service Unavailable' }
+    );
+    http.expectOne('/api/productos').flush([{
+      id_producto: 9,
+      id_categoria: 2,
+      nombre: 'Anillo de plata',
+      descripcion: '',
+      precio: 1250,
+      peso: 4.5,
+      material: 'Plata',
+      imagen: null,
+      stock: 3
+    }]);
+
+    expect(result?.ventas).toHaveLength(1);
+    expect(result?.ventas[0].cliente).toBe('Diana Jiménez López');
+    expect(result?.ventas[0].tipoPago).toBe('Pendiente');
+    expect(result?.advertencias).toContain(
+      'No se pudieron consultar los tipos de pago. Servicio temporalmente no disponible.'
+    );
+  });
+
+  it('uses order totals when order details cannot be loaded', () => {
+    let result: ResultadoVentasAdmin | undefined;
+    api.ventas().subscribe(value => result = value);
+
+    http.expectOne('/api/pedidos').flush([{
+      id_pedido: 12,
+      id_cliente: 4,
+      fecha_pedido: '2026-12-01T10:00:00',
+      total: 2500
+    }]);
+    http.expectOne('/api/detalles-pedido').flush(
+      { mensaje: 'No disponible.' },
+      { status: 503, statusText: 'Service Unavailable' }
+    );
+    http.expectOne('/api/clientes').flush([]);
+    http.expectOne('/api/pagos').flush([]);
+    http.expectOne('/api/productos').flush([]);
+
+    expect(result?.ventas).toEqual([expect.objectContaining({
+      idPedido: '12',
+      nombreProducto: 'Detalles no disponibles',
+      precioTotal: 2500
+    })]);
+    expect(result?.advertencias).toContain('No se pudieron consultar los productos de cada pedido. No disponible.');
   });
 
   it('loads one product directly instead of downloading the whole catalog', () => {
@@ -126,8 +208,8 @@ describe('ApiService', () => {
   });
 
   it('includes existing shipments and orders that do not yet have a shipment row', () => {
-    let shipments: Envio[] = [];
-    api.enviosAdministrativos().subscribe(result => shipments = result);
+    let result: { envios: Envio[]; advertencias: string[] } | undefined;
+    api.enviosAdministrativos().subscribe(value => result = value);
 
     http.expectOne('/api/envios').flush([{
       id_envio: 8,
@@ -173,7 +255,7 @@ describe('ApiService', () => {
       }
     ]);
 
-    expect(shipments).toEqual([
+    expect(result?.envios).toEqual([
       {
         idEnvio: 'pedido-13',
         idPedido: '13',
@@ -201,6 +283,35 @@ describe('ApiService', () => {
         estado: 'EN_TRANSITO'
       }
     ]);
+    expect(result?.advertencias).toEqual([]);
+  });
+
+  it('keeps existing shipments visible when product enrichment fails', () => {
+    let result: { envios: Envio[]; advertencias: string[] } | undefined;
+    api.enviosAdministrativos().subscribe(value => result = value);
+
+    http.expectOne('/api/envios').flush([{
+      id_envio: 8,
+      id_pedido: 12,
+      id_direccion: 5,
+      fecha_envio: null,
+      empresa: 'Aurum Express',
+      num_pedido: null,
+      fecha_entrega: null,
+      estado: 'PROCESANDO'
+    }]);
+    http.expectOne('/api/pedidos').flush([]);
+    http.expectOne('/api/detalles-pedido').flush([]);
+    http.expectOne('/api/productos').flush(
+      { mensaje: 'Servicio temporalmente no disponible.' },
+      { status: 503, statusText: 'Service Unavailable' }
+    );
+
+    expect(result?.envios).toHaveLength(1);
+    expect(result?.envios[0].idPedido).toBe('12');
+    expect(result?.advertencias).toContain(
+      'No se pudieron consultar los nombres de los productos. Servicio temporalmente no disponible.'
+    );
   });
 
   it('creates missing shipment rows and updates existing rows through the API', () => {

@@ -45,7 +45,7 @@ describe('ShipmentsComponent', () => {
       providers: [{
         provide: ApiService,
         useValue: {
-          enviosAdministrativos: () => of(envios),
+          enviosAdministrativos: () => of({ envios, advertencias: [] }),
           crearEnvio: (request: NonNullable<typeof envioCreado>) => {
             envioCreado = request;
             envios = [{
