@@ -60,4 +60,25 @@ describe('AdminProfileComponent', () => {
     expect(savedProfile?.correo).toBe(profile.correo);
     expect(component.mensaje).toBe('Tu perfil se guardó correctamente.');
   });
+
+  it('does not save names with digits or phone numbers longer than 10 digits', () => {
+    const component = fixture.componentInstance;
+    const nameInput = fixture.nativeElement.querySelector('[name="nombre"]') as HTMLInputElement;
+    const phoneInput = fixture.nativeElement.querySelector('[name="telefono"]') as HTMLInputElement;
+    const form = fixture.debugElement.query(By.directive(NgForm)).injector.get(NgForm);
+
+    nameInput.value = 'Mariana2';
+    nameInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    component.guardar(form);
+    expect(savedProfile).toBeUndefined();
+
+    nameInput.value = 'Mariana';
+    nameInput.dispatchEvent(new Event('input'));
+    phoneInput.value = '12345678901';
+    phoneInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    component.guardar(form);
+    expect(savedProfile).toBeUndefined();
+  });
 });

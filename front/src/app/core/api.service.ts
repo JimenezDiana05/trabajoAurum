@@ -15,6 +15,24 @@ export interface Producto {
   stock: number;
 }
 
+export interface CategoriaApi {
+  id_categoria: number;
+  nombre: string;
+  descripcion: string;
+}
+
+export interface NuevoProducto {
+  id_categoria: number;
+  nombre: string;
+  descripcion: string;
+  precio: number;
+  peso: number;
+  material: string;
+  kilates: number | null;
+  stock: number;
+  imagen: string;
+}
+
 export interface DetalleVenta {
   idDetalle: string;
   idPedido: string;
@@ -123,19 +141,10 @@ export class ApiService {
     pendientes: 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=800&q=85'
   };
 
+  categorias = () =>
+    this.http.get<CategoriaApi[]>(`${this.url}/categorias`);
+
   productos = () =>
-    this.http.get<Producto[]>(`${this.url}/productos`);
-
-  crearProducto = (p: Partial<Producto>) =>
-    this.http.post<Producto>(`${this.url}/productos`, p);
-
-  ventas = () =>
-    this.http.get<DetalleVenta[]>(`${this.url}/ventas`);
-
-  envios = () =>
-    this.http.get<Envio[]>(`${this.url}/envios`);
-
-  catalogoCliente = () =>
     forkJoin({
       productos: this.http.get<Array<{
         id_producto: number;
@@ -148,31 +157,56 @@ export class ApiService {
         imagen: string;
         stock: number;
       }>>(`${this.url}/productos`),
-
-      categorias: this.http.get<Array<{
-        id_categoria: number;
-        nombre: string;
-      }>>(`${this.url}/categorias`)
+      categorias: this.categorias()
     }).pipe(
       map(({ productos, categorias }) =>
         productos.map(producto => {
-          const categoria =
-            categorias.find(
-              item => item.id_categoria === producto.id_categoria
-            )?.nombre ?? 'Joyería';
-
+          const categoria = categorias.find(
+            item => item.id_categoria === producto.id_categoria
+          )?.nombre ?? 'Joyería';
           const imagen = /^https?:\/\//i.test(producto.imagen ?? '')
             ? producto.imagen
             : this.imageByCategory[categoria.toLocaleLowerCase('es')] ??
               'https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=800&q=85';
 
           return {
-            ...producto,
-            id: String(producto.id_producto),
+            idProducto: String(producto.id_producto),
+            nombre: producto.nombre,
             categoria,
-            imagen
+            descripcion: producto.descripcion,
+            precio: producto.precio,
+            peso: producto.peso,
+            material: producto.material,
+            imagen,
+            stock: producto.stock
           };
         })
+      )
+    );
+
+  crearProducto = (producto: NuevoProducto) =>
+    this.http.post<{ mensaje: string }>(`${this.url}/productos`, producto);
+
+  ventas = () =>
+    this.http.get<DetalleVenta[]>(`${this.url}/ventas`);
+
+  envios = () =>
+    this.http.get<Envio[]>(`${this.url}/envios`);
+
+  catalogoCliente = () =>
+    this.productos().pipe(
+      map(productos =>
+        productos.map(producto => ({
+          id: producto.idProducto,
+          nombre: producto.nombre,
+          categoria: producto.categoria,
+          descripcion: producto.descripcion,
+          precio: producto.precio,
+          peso: producto.peso,
+          material: producto.material,
+          imagen: producto.imagen ?? '',
+          stock: producto.stock
+        }))
       )
     );
 

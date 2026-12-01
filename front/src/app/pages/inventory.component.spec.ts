@@ -1,0 +1,113 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { NgForm } from '@angular/forms';
+import { of } from 'rxjs';
+import { ApiService, CategoriaApi, NuevoProducto, Producto } from '../core/api.service';
+import { InventoryComponent } from './inventory.component';
+
+describe('InventoryComponent', () => {
+  let fixture: ComponentFixture<InventoryComponent>;
+  let componente: InventoryComponent;
+  let productoGuardado: NuevoProducto | undefined;
+
+  const categorias: CategoriaApi[] = [
+    { id_categoria: 1, nombre: 'Anillos', descripcion: '' }
+  ];
+
+  beforeEach(async () => {
+    productoGuardado = undefined;
+    await TestBed.configureTestingModule({
+      imports: [InventoryComponent],
+      providers: [{
+        provide: ApiService,
+        useValue: {
+          categorias: () => of(categorias),
+          productos: () => of([] as Producto[]),
+          crearProducto: (producto: NuevoProducto) => {
+            productoGuardado = producto;
+            return of({ mensaje: 'Producto registrado correctamente.' });
+          }
+        }
+      }]
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(InventoryComponent);
+    componente = fixture.componentInstance;
+    fixture.detectChanges();
+    await fixture.whenStable();
+  });
+
+  it('creates a product with the selected category and refreshes the inventory', async () => {
+    componente.formularioVisible.set(true);
+    componente.nuevoProducto = {
+      id_categoria: 1,
+      nombre: 'Anillo de plata',
+      descripcion: 'Anillo de plata esterlina',
+      precio: 1250,
+      peso: 4.5,
+      material: 'Plata',
+      kilates: null,
+      stock: 3,
+      imagen: ''
+    };
+    const expectedProduct = { ...componente.nuevoProducto };
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const form = fixture.debugElement.query(By.directive(NgForm)).injector.get(NgForm);
+    expect(form.valid).toBe(true);
+
+    componente.guardar(form);
+
+    expect(productoGuardado).toEqual(expectedProduct);
+    expect(componente.mensaje()).toBe('Producto registrado correctamente.');
+    expect(componente.productos()).toEqual([]);
+  });
+
+  it('does not send a product with a non-positive price', async () => {
+    componente.formularioVisible.set(true);
+    componente.nuevoProducto = {
+      id_categoria: 1,
+      nombre: 'Anillo de plata',
+      descripcion: 'Anillo de plata esterlina',
+      precio: 0,
+      peso: 4.5,
+      material: 'Plata',
+      kilates: null,
+      stock: 3,
+      imagen: ''
+    };
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const form = fixture.debugElement.query(By.directive(NgForm)).injector.get(NgForm);
+    expect(form.valid).toBe(false);
+
+    componente.guardar(form);
+
+    expect(productoGuardado).toBeUndefined();
+  });
+
+  it('does not send a product with fractional stock', async () => {
+    componente.formularioVisible.set(true);
+    componente.nuevoProducto = {
+      id_categoria: 1,
+      nombre: 'Anillo de plata',
+      descripcion: 'Anillo de plata esterlina',
+      precio: 1250,
+      peso: 4.5,
+      material: 'Plata',
+      kilates: null,
+      stock: 1.5,
+      imagen: ''
+    };
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const form = fixture.debugElement.query(By.directive(NgForm)).injector.get(NgForm);
+    componente.guardar(form);
+
+    expect(productoGuardado).toBeUndefined();
+    expect(componente.mensaje()).toContain('número entero');
+  });
+});

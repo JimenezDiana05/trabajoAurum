@@ -25,19 +25,19 @@ type DatosPerfil = Omit<ClienteApi, 'id_cliente'>;
           <form class="profile-fields" (ngSubmit)="guardar(profileForm)" #profileForm="ngForm">
             <label class="auth-field">
               <span>Nombre</span>
-              <input name="nombre" autocomplete="given-name" [(ngModel)]="perfil.nombre" required [disabled]="!perfilCargado || guardando">
+              <input name="nombre" autocomplete="given-name" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+( [A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+)*" title="Usa solo letras y espacios." [(ngModel)]="perfil.nombre" required [disabled]="!perfilCargado || guardando">
             </label>
             <label class="auth-field">
               <span>Apellido paterno</span>
-              <input name="apellidoPaterno" autocomplete="family-name" [(ngModel)]="perfil.apellido_paterno" required [disabled]="!perfilCargado || guardando">
+              <input name="apellidoPaterno" autocomplete="family-name" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+( [A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+)*" title="Usa solo letras y espacios." [(ngModel)]="perfil.apellido_paterno" required [disabled]="!perfilCargado || guardando">
             </label>
             <label class="auth-field">
               <span>Apellido materno</span>
-              <input name="apellidoMaterno" autocomplete="additional-name" [(ngModel)]="perfil.apellido_materno" [disabled]="!perfilCargado || guardando">
+              <input name="apellidoMaterno" autocomplete="additional-name" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+( [A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+)*" title="Usa solo letras y espacios." [(ngModel)]="perfil.apellido_materno" [disabled]="!perfilCargado || guardando">
             </label>
             <label class="auth-field">
               <span>Número de teléfono</span>
-              <input name="telefono" type="tel" autocomplete="tel" [(ngModel)]="perfil.telefono" [disabled]="!perfilCargado || guardando">
+              <input name="telefono" type="tel" autocomplete="tel" inputmode="numeric" pattern="[0-9]{1,10}" maxlength="10" title="Ingresa solo números, hasta 10 dígitos." [(ngModel)]="perfil.telefono" [disabled]="!perfilCargado || guardando">
             </label>
             <label class="auth-field wide">
               <span>Correo electrónico</span>
