@@ -1,9 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Servlet.java to edit this template
- */
-
-
 package servlets;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -20,7 +14,6 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 
@@ -37,6 +30,7 @@ public class PedidoServlet extends HttpServlet {
     }
 
     private int obtenerId(HttpServletRequest request) {
+
         String id = request.getParameter("id");
 
         if (id == null || id.isEmpty()) {
@@ -65,8 +59,8 @@ public class PedidoServlet extends HttpServlet {
             return "La fecha del pedido es obligatoria.";
         }
 
-        if (p.getTotal() == null ||
-                p.getTotal().compareTo(BigDecimal.ZERO) <= 0) {
+        if (p.getTotal() == null
+                || p.getTotal().compareTo(BigDecimal.ZERO) <= 0) {
             return "El total del pedido debe ser mayor que cero.";
         }
 
@@ -103,15 +97,9 @@ public class PedidoServlet extends HttpServlet {
             }
 
         } else {
-            try {
-                List<pedido> pedidos = dao.listar();
-                mapper.writeValue(response.getWriter(), pedidos);
-            } catch (SQLException error) {
-                System.err.println("Error al listar pedidos: " + error.getMessage());
-                response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
-                mapper.writeValue(response.getWriter(),
-                        Map.of("mensaje", "No se pudieron cargar los pedidos."));
-            }
+
+            List<pedido> pedidos = dao.listar();
+            mapper.writeValue(response.getWriter(), pedidos);
         }
     }
 
@@ -147,6 +135,7 @@ public class PedidoServlet extends HttpServlet {
             }
 
         } catch (Exception e) {
+            e.printStackTrace();
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             mapper.writeValue(response.getWriter(),
                     Map.of("mensaje", "Los datos enviados no tienen un formato válido."));
@@ -203,6 +192,7 @@ public class PedidoServlet extends HttpServlet {
             }
 
         } catch (Exception e) {
+            e.printStackTrace();
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             mapper.writeValue(response.getWriter(),
                     Map.of("mensaje", "No se pudieron procesar los datos enviados."));
@@ -260,6 +250,7 @@ public class PedidoServlet extends HttpServlet {
             }
 
         } catch (Exception e) {
+            e.printStackTrace();
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             mapper.writeValue(response.getWriter(),
                     Map.of("mensaje", "Los datos enviados no tienen un formato válido."));
@@ -306,5 +297,3 @@ public class PedidoServlet extends HttpServlet {
         }
     }
 }
-
-
