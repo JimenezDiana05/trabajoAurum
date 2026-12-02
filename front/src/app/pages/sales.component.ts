@@ -17,6 +17,9 @@ import { ApiService, DetalleVenta, mensajeErrorApi } from '../core/api.service';
       <div class="sales-heading">
         <div><h2 class="serif" style="margin:0;font-weight:400;font-size:30px">Detalle de pedidos</h2>
           <span class="eyebrow" style="color:var(--mute)">Últimos movimientos registrados</span></div>
+        <button class="refresh" type="button" (click)="cargarVentas()" [disabled]="cargando()">
+          {{cargando() ? 'Actualizando…' : 'Actualizar'}}
+        </button>
       </div>
       @if (errorCarga()) {
         <p role="alert" style="padding:0 28px 20px;color:#a42d26">{{errorCarga()}}
@@ -32,17 +35,23 @@ import { ApiService, DetalleVenta, mensajeErrorApi } from '../core/api.service';
         </div>
       }
       @if (cargando()) {
-        <p role="status" style="padding:0 28px 20px">Cargando ventas…</p>
+        <p role="status" style="padding:0 28px 20px">{{ventas().length ? 'Actualizando ventas…' : 'Cargando ventas…'}}</p>
       } @else if (!errorCarga()) {
         <div class="tbl-wrap"><table class="sales-table">
-          <tr><th>Pedido</th><th>Producto</th><th>Cantidad</th><th>Cliente</th><th>Fecha</th><th>Total</th><th>Tipo de pago</th></tr>
-          @for (v of ventas(); track v.idPedido + '-' + v.idProducto) {
-            <tr><td class="id">{{v.idPedido}}</td><td><b>{{v.nombreProducto}}</b><small class="product-id">ID {{v.idProducto}}</small></td>
+          <tr><th>Pedido</th><th>Producto</th><th>Cantidad</th><th>Cliente</th><th>Fecha</th><th>Total</th></tr>
+          @for (v of ventas(); track v.idPedido) {
+            <tr><td class="id">{{v.idPedido}}</td><td>
+                @for (producto of v.productos; track producto.idProducto) {
+                  <b>{{producto.nombreProducto}}</b><small class="product-id">ID {{producto.idProducto}} · {{producto.cantidad}} pza(s)</small>
+                } @empty {
+                  <b>Detalles no disponibles</b>
+                }
+              </td>
               <td>{{v.cantidad || '—'}}</td><td><b>{{v.cliente}}</b></td>
-              <td>{{v.fecha | date:'d MMM · HH:mm'}}</td><td><b>{{v.precioTotal | currency:'MXN':'symbol-narrow':'1.0-0'}}</b></td>
-              <td><span class="pill">{{v.tipoPago}}</span></td></tr>
+              <td>{{v.fecha ? (v.fecha | date:'d MMM y · HH:mm') : 'No disponible'}}</td>
+              <td><b>{{v.precioTotal | currency:'MXN':'symbol-narrow':'1.0-0'}}</b></td></tr>
           } @empty {
-            <tr><td colspan="7" class="empty">
+            <tr><td colspan="6" class="empty">
               {{advertencias().length ? 'No se pudieron recuperar los registros; revisa los avisos.' : 'Todavía no hay ventas registradas.'}}
             </td></tr>
           }
@@ -53,6 +62,8 @@ import { ApiService, DetalleVenta, mensajeErrorApi } from '../core/api.service';
   styles: [`
     .sales-heading{display:flex;justify-content:space-between;align-items:center;padding:28px}
     .sales-table{min-width:760px}
+    .refresh{border:1px solid var(--line);background:#fff;padding:10px 16px;cursor:pointer}
+    .refresh:disabled{opacity:.55;cursor:not-allowed}
     .retry{margin-left:10px;padding:8px 12px;border:1px solid var(--line);background:#fff;cursor:pointer}
     .empty{text-align:center;padding:24px;color:var(--mute)}
     .product-id{display:block;color:var(--mute);font-size:11px;margin-top:3px}
@@ -85,7 +96,9 @@ export class SalesComponent {
   advertencias = signal<string[]>([]);
   cargando = signal(true);
   errorCarga = signal('');
-  hoy = computed(() => this.ventas().filter(v => new Date(v.fecha).toDateString() === new Date().toDateString()));
+  hoy = computed(() => this.ventas().filter(v =>
+    v.fecha && new Date(v.fecha).toDateString() === new Date().toDateString()
+  ));
   totalHoy = computed(() => this.hoy().reduce((s, v) => s + v.precioTotal, 0));
   clientes = computed(() => new Set(this.hoy().map(v => v.cliente)).size);
   pedidosHoy = computed(() => new Set(this.hoy().map(venta => venta.idPedido)).size);

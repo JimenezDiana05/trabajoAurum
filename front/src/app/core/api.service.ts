@@ -47,16 +47,19 @@ interface ProductoApi {
   stock: number;
 }
 
-export interface DetalleVenta {
-  idDetalle: string;
-  idPedido: string;
+export interface ProductoVenta {
   idProducto: string;
   nombreProducto: string;
+  cantidad: number;
+}
+
+export interface DetalleVenta {
+  idPedido: string;
+  productos: ProductoVenta[];
   cantidad: number;
   cliente: string;
   fecha: string;
   precioTotal: number;
-  tipoPago: string;
 }
 
 export interface ResultadoVentasAdmin {
@@ -308,14 +311,6 @@ export class ApiService {
       [],
       'No se pudieron consultar los nombres de los clientes.'
     ),
-    pagos: this.consultaOpcional(
-      this.http.get<Array<{
-        id_pedido: number;
-        tipo: string;
-      }>>(`${this.url}/pagos`),
-      [],
-      'No se pudieron consultar los tipos de pago.'
-    ),
     productos: this.consultaOpcional(
       this.productosApi(),
       [],
@@ -323,20 +318,18 @@ export class ApiService {
     )
   }).pipe(
       map(({ pedidos: pedidosResult, detalles: detallesResult, clientes: clientesResult,
-        pagos: pagosResult, productos: productosResult }): ResultadoVentasAdmin => {
+        productos: productosResult }): ResultadoVentasAdmin => {
         const pedidos = pedidosResult.valor;
         const detalles = detallesResult.valor;
         const clientes = clientesResult.valor;
-        const pagos = pagosResult.valor;
         const productos = productosResult.valor;
         const pedidosPorId = new Map(pedidos.map(pedido => [pedido.id_pedido, pedido]));
         const clientesPorId = new Map(clientes.map(cliente => [cliente.id_cliente, cliente]));
-        const pagosPorPedido = new Map(pagos.map(pago => [pago.id_pedido, pago]));
         const productosPorId = new Map(productos.map(producto => [
           producto.id_producto,
           producto.nombre
         ]));
-        const ventasPorPedidoProducto = new Map<string, DetalleVenta>();
+        const ventasPorPedido = new Map<string, DetalleVenta>();
         const pedidoIdsConDetalle = new Set<number>();
 
         for (const detalle of detalles) {
@@ -348,25 +341,35 @@ export class ApiService {
             ? [cliente.nombre, cliente.apellido_paterno, cliente.apellido_materno]
                 .filter(Boolean).join(' ')
             : pedido ? `Cliente #${pedido.id_cliente}` : `Pedido #${detalle.id_pedido}`;
-          const key = `${detalle.id_pedido}:${detalle.id_producto}`;
-          const ventaExistente = ventasPorPedidoProducto.get(key);
-          if (ventaExistente) {
-            ventaExistente.cantidad += 1;
-            ventaExistente.precioTotal += Number(detalle.precio);
-            continue;
+          const pedidoId = String(detalle.id_pedido);
+          let venta = ventasPorPedido.get(pedidoId);
+          if (!venta) {
+            venta = {
+              idPedido: pedidoId,
+              productos: [],
+              cantidad: 0,
+              cliente: nombreCliente,
+              fecha: pedido?.fecha_pedido ?? '',
+              precioTotal: 0
+            };
+            ventasPorPedido.set(pedidoId, venta);
           }
-          ventasPorPedidoProducto.set(key, {
-            idDetalle: String(detalle.id_detalle),
-            idPedido: String(detalle.id_pedido),
-            idProducto: String(detalle.id_producto),
-            nombreProducto: productosPorId.get(detalle.id_producto) ??
-              `Producto #${detalle.id_producto}`,
-            cantidad: 1,
-            cliente: nombreCliente,
-            fecha: pedido?.fecha_pedido ?? '',
-            precioTotal: Number(detalle.precio),
-            tipoPago: pagosPorPedido.get(detalle.id_pedido)?.tipo ?? 'Pendiente'
-          });
+
+          let producto = venta.productos.find(
+            item => item.idProducto === String(detalle.id_producto)
+          );
+          if (!producto) {
+            producto = {
+              idProducto: String(detalle.id_producto),
+              nombreProducto: productosPorId.get(detalle.id_producto) ??
+                `Producto #${detalle.id_producto}`,
+              cantidad: 0
+            };
+            venta.productos.push(producto);
+          }
+          producto.cantidad += 1;
+          venta.cantidad += 1;
+          venta.precioTotal += Number(detalle.precio);
         }
 
         for (const pedido of pedidos) {
@@ -376,16 +379,13 @@ export class ApiService {
             ? [cliente.nombre, cliente.apellido_paterno, cliente.apellido_materno]
                 .filter(Boolean).join(' ')
             : `Cliente #${pedido.id_cliente}`;
-          ventasPorPedidoProducto.set(`pedido:${pedido.id_pedido}`, {
-            idDetalle: `pedido-${pedido.id_pedido}`,
+          ventasPorPedido.set(String(pedido.id_pedido), {
             idPedido: String(pedido.id_pedido),
-            idProducto: '-',
-            nombreProducto: 'Detalles no disponibles',
+            productos: [],
             cantidad: 0,
             cliente: nombreCliente,
             fecha: pedido.fecha_pedido,
-            precioTotal: Number(pedido.total) || 0,
-            tipoPago: pagosPorPedido.get(pedido.id_pedido)?.tipo ?? 'Pendiente'
+            precioTotal: Number(pedido.total) || 0
           });
         }
 
@@ -393,10 +393,9 @@ export class ApiService {
           pedidosResult.advertencia,
           detallesResult.advertencia,
           clientesResult.advertencia,
-          pagosResult.advertencia,
           productosResult.advertencia
         ].filter((advertencia): advertencia is string => advertencia !== null);
-        return { ventas: [...ventasPorPedidoProducto.values()], advertencias };
+        return { ventas: [...ventasPorPedido.values()], advertencias };
       })
     );
 

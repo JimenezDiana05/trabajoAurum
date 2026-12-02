@@ -31,7 +31,7 @@ describe('ApiService', () => {
       id_pedido: 12,
       id_cliente: 4,
       fecha_pedido: '2026-12-01T10:00:00',
-      total: 2500
+      total: 3000
     }]);
     http.expectOne('/api/detalles-pedido').flush([
       {
@@ -45,6 +45,12 @@ describe('ApiService', () => {
         id_pedido: 12,
         id_producto: 9,
         precio: 1250
+      },
+      {
+        id_detalle: 25,
+        id_pedido: 12,
+        id_producto: 10,
+        precio: 500
       }
     ]);
     http.expectOne('/api/clientes').flush([{
@@ -54,10 +60,6 @@ describe('ApiService', () => {
       apellido_materno: 'López',
       telefono: '',
       correo: 'diana@example.test'
-    }]);
-    http.expectOne('/api/pagos').flush([{
-      id_pedido: 12,
-      tipo: 'Tarjeta'
     }]);
     http.expectOne('/api/productos').flush([{
       id_producto: 9,
@@ -69,23 +71,33 @@ describe('ApiService', () => {
       material: 'Plata',
       imagen: null,
       stock: 3
+    }, {
+      id_producto: 10,
+      id_categoria: 2,
+      nombre: 'Collar de oro',
+      descripcion: '',
+      precio: 500,
+      peso: 4.5,
+      material: 'Oro',
+      imagen: null,
+      stock: 3
     }]);
 
     expect(result?.ventas).toEqual([{
-      idDetalle: '23',
       idPedido: '12',
-      idProducto: '9',
-      nombreProducto: 'Anillo de plata',
-      cantidad: 2,
+      productos: [
+        { idProducto: '9', nombreProducto: 'Anillo de plata', cantidad: 2 },
+        { idProducto: '10', nombreProducto: 'Collar de oro', cantidad: 1 }
+      ],
+      cantidad: 3,
       cliente: 'Diana Jiménez López',
       fecha: '2026-12-01T10:00:00',
-      precioTotal: 2500,
-      tipoPago: 'Tarjeta'
+      precioTotal: 3000
     }]);
     expect(result?.advertencias).toEqual([]);
   });
 
-  it('keeps sales visible and reports a warning when the payments endpoint fails', () => {
+  it('keeps sales visible and reports a warning when product names cannot be loaded', () => {
     let result: ResultadoVentasAdmin | undefined;
     api.ventas().subscribe(value => result = value);
 
@@ -109,27 +121,16 @@ describe('ApiService', () => {
       telefono: '',
       correo: 'diana@example.test'
     }]);
-    http.expectOne('/api/pagos').flush(
+    http.expectOne('/api/productos').flush(
       { mensaje: 'Servicio temporalmente no disponible.' },
       { status: 503, statusText: 'Service Unavailable' }
     );
-    http.expectOne('/api/productos').flush([{
-      id_producto: 9,
-      id_categoria: 2,
-      nombre: 'Anillo de plata',
-      descripcion: '',
-      precio: 1250,
-      peso: 4.5,
-      material: 'Plata',
-      imagen: null,
-      stock: 3
-    }]);
 
     expect(result?.ventas).toHaveLength(1);
     expect(result?.ventas[0].cliente).toBe('Diana Jiménez López');
-    expect(result?.ventas[0].tipoPago).toBe('Pendiente');
+    expect(result?.ventas[0].productos[0].nombreProducto).toBe('Producto #9');
     expect(result?.advertencias).toContain(
-      'No se pudieron consultar los tipos de pago. Servicio temporalmente no disponible.'
+      'No se pudieron consultar los nombres de los productos. Servicio temporalmente no disponible.'
     );
   });
 
@@ -148,12 +149,11 @@ describe('ApiService', () => {
       { status: 503, statusText: 'Service Unavailable' }
     );
     http.expectOne('/api/clientes').flush([]);
-    http.expectOne('/api/pagos').flush([]);
     http.expectOne('/api/productos').flush([]);
 
     expect(result?.ventas).toEqual([expect.objectContaining({
       idPedido: '12',
-      nombreProducto: 'Detalles no disponibles',
+      productos: [],
       precioTotal: 2500
     })]);
     expect(result?.advertencias).toContain('No se pudieron consultar los productos de cada pedido. No disponible.');

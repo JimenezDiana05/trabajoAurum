@@ -111,6 +111,11 @@ describe('ShipmentsComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Envío registrado correctamente.');
   });
 
+  it('hides the general refresh button while keeping shipment status updates available', () => {
+    expect(fixture.nativeElement.querySelector('.refresh')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.update-state')).not.toBeNull();
+  });
+
   it('persists the en-reparto state for an existing shipment', () => {
     const shipment: Envio = {
       idEnvio: '32',
