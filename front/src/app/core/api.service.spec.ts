@@ -3,6 +3,7 @@ import { provideHttpClientTesting, HttpTestingController } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import {
   ApiService,
+  ClienteApi,
   Envio,
   NuevoProducto,
   PedidoCliente,
@@ -22,6 +23,45 @@ describe('ApiService', () => {
   });
 
   afterEach(() => http.verify());
+
+  it('loads the admin profile through the session-based profile endpoint', () => {
+    let profile: ClienteApi | undefined;
+    api.perfilAdministrador().subscribe(value => profile = value);
+
+    const request = http.expectOne('/api/perfil');
+    expect(request.request.method).toBe('GET');
+    expect(request.request.withCredentials).toBe(true);
+    request.flush({
+      id_cliente: 7,
+      nombre: 'Mariana',
+      apellido_paterno: 'López',
+      apellido_materno: 'García',
+      telefono: '5551234567',
+      correo: 'mariana@aurum.test'
+    });
+
+    expect(profile?.id_cliente).toBe(7);
+  });
+
+  it('saves admin profile changes through the session-based profile endpoint', () => {
+    const changes = {
+      nombre: 'Mariana Elena',
+      apellido_paterno: 'López',
+      apellido_materno: 'García',
+      telefono: '5551234567',
+      correo: 'mariana@aurum.test'
+    };
+    let profile: ClienteApi | undefined;
+    api.actualizarPerfilAdministrador(changes).subscribe(value => profile = value);
+
+    const request = http.expectOne('/api/perfil');
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.withCredentials).toBe(true);
+    expect(request.request.body).toEqual(changes);
+    request.flush({ id_cliente: 7, ...changes });
+
+    expect(profile?.nombre).toBe('Mariana Elena');
+  });
 
   it('patches a product with only price and stock', () => {
     let response: { mensaje: string } | undefined;

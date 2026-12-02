@@ -675,19 +675,11 @@ export class ApiService {
     );
 
   perfilAdministrador = () =>
-    this.http.get<ClienteApi>(
-      `${this.url}/admin/perfil`,
-      { withCredentials: true }
-    );
+    this.perfil();
 
   actualizarPerfilAdministrador = (
     data: Omit<ClienteApi, 'id_cliente'>
-  ) =>
-    this.http.put<ClienteApi>(
-      `${this.url}/admin/perfil`,
-      data,
-      { withCredentials: true }
-    );
+  ) => this.actualizarPerfil(data);
 
   misPedidos = () =>
     forkJoin({
