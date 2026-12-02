@@ -130,11 +130,22 @@ export class Catalogo implements AfterViewInit, OnDestroy {
       if (titleLink) titleLink.textContent = product.nombre;
       const productLink = card.querySelector<HTMLAnchorElement>('.product-image a');
       const detailUrl = `/producto?id=${encodeURIComponent(product.id)}&back=%2Fcatalogo`;
+      const openProduct = (event: MouseEvent) => {
+        if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        void this.router.navigate(['/producto'], {
+          queryParams: { id: product.id, back: '/catalogo' }
+        });
+      };
       if (productLink) {
         productLink.href = detailUrl;
         productLink.setAttribute('aria-label', `Ver ${product.nombre}`);
+        productLink.addEventListener('click', openProduct);
       }
-      if (titleLink) titleLink.href = detailUrl;
+      if (titleLink) {
+        titleLink.href = detailUrl;
+        titleLink.addEventListener('click', openProduct);
+      }
       const description = card.querySelector<HTMLElement>('.product-copy p');
       if (description) description.textContent = product.material || product.categoria;
       const price = card.querySelector<HTMLElement>('.product-copy strong');
