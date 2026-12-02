@@ -158,7 +158,7 @@ public class CheckoutServlet extends HttpServlet {
     private BigDecimal lockPriceAndCheckStock(Connection connection, int productId, int quantity)
             throws SQLException, OutOfStockException {
         try (PreparedStatement statement = connection.prepareStatement(
-                "SELECT precio, stock FROM producto WHERE id_producto = ? FOR UPDATE")) {
+                "SELECT precio, stock FROM producto WHERE id_producto = ? AND activo = TRUE FOR UPDATE")) {
             statement.setInt(1, productId);
             try (ResultSet result = statement.executeQuery()) {
                 if (!result.next() || result.getInt("stock") < quantity) {

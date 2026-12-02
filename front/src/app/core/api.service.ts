@@ -45,6 +45,7 @@ interface ProductoApi {
   material: string;
   imagen: string | null;
   stock: number;
+  activo?: boolean;
 }
 
 type FechaApi = string | number[] | null;
@@ -277,7 +278,9 @@ export class ApiService {
     }).pipe(
       timeout({ first: 15_000 }),
       map(({ productos, categorias }) =>
-        productos.map(producto => this.mapProducto(producto, categorias))
+        productos
+          .filter(producto => producto.activo !== false)
+          .map(producto => this.mapProducto(producto, categorias))
       )
     );
 

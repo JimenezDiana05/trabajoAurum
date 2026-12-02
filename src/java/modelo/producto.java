@@ -23,6 +23,7 @@ public class producto {
     private BigDecimal kilates;
     private int stock;
     private String imagen;
+    private boolean activo = true;
 
     public producto() {
     }
@@ -120,5 +121,13 @@ public class producto {
 
     public void setImagen(String imagen) {
         this.imagen = imagen;
+    }
+
+    public boolean isActivo() {
+        return activo;
+    }
+
+    public void setActivo(boolean activo) {
+        this.activo = activo;
     }
 }

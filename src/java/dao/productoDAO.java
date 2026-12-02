@@ -63,7 +63,7 @@ public class productoDAO {
 
     // BUSCAR un registro por su ID.
     public producto buscarPorId(int id) {
-        String sql = "SELECT * FROM producto WHERE id_producto = ?";
+        String sql = "SELECT * FROM producto WHERE id_producto = ? AND activo = TRUE";
 
         try (Connection con = conexion.conectar()) {
             if (con == null) return null;
@@ -81,7 +81,7 @@ public class productoDAO {
 
     // ACTUALIZAR un registro existente.
     public boolean actualizar(producto objeto) {
-        String sql = "UPDATE producto SET id_categoria = ?, nombre = ?, descripcion = ?, precio = ?, peso = ?, material = ?, kilates = ?, stock = ?, imagen = ? WHERE id_producto = ?";
+        String sql = "UPDATE producto SET id_categoria = ?, nombre = ?, descripcion = ?, precio = ?, peso = ?, material = ?, kilates = ?, stock = ?, imagen = ? WHERE id_producto = ? AND activo = TRUE";
 
         try (Connection con = conexion.conectar()) {
             if (con == null) return false;
@@ -105,7 +105,7 @@ public class productoDAO {
     }
 
     public boolean actualizarPrecioYStock(int id, BigDecimal precio, int stock) {
-        String sql = "UPDATE producto SET precio = ?, stock = ? WHERE id_producto = ?";
+        String sql = "UPDATE producto SET precio = ?, stock = ? WHERE id_producto = ? AND activo = TRUE";
 
         try (Connection con = conexion.conectar()) {
             if (con == null) return false;
@@ -121,9 +121,9 @@ public class productoDAO {
         }
     }
 
-    // ELIMINAR un registro por su ID.
+    // Desactivar el registro conserva los detalles de ventas anteriores.
     public boolean eliminar(int id) {
-        String sql = "DELETE FROM producto WHERE id_producto = ?";
+        String sql = "UPDATE producto SET activo = FALSE WHERE id_producto = ? AND activo = TRUE";
 
         try (Connection con = conexion.conectar()) {
             if (con == null) return false;
@@ -149,6 +149,7 @@ public class productoDAO {
         objeto.setKilates(rs.getBigDecimal("kilates"));
         objeto.setStock(rs.getInt("stock"));
         objeto.setImagen(rs.getString("imagen"));
+        objeto.setActivo(rs.getBoolean("activo"));
         return objeto;
     }
 }

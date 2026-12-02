@@ -311,7 +311,20 @@ describe('ApiService', () => {
       kilates: 18,
       material: 'Plata',
       imagen: 'https://example.test/product.jpg',
-      stock: 3
+      stock: 3,
+      activo: true
+    }, {
+      id_producto: 10,
+      id_categoria: 2,
+      nombre: 'Dije retirado',
+      descripcion: 'Producto dado de baja',
+      precio: 800,
+      peso: 1,
+      kilates: 18,
+      material: 'Plata',
+      imagen: null,
+      stock: 2,
+      activo: false
     }]);
     http.expectOne('/api/categorias').flush([{
       id_categoria: 2,
