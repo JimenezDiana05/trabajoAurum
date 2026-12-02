@@ -61,6 +61,24 @@ class CorsFilterTest {
         assertTrue(chainCalled.get());
     }
 
+    @Test
+    void allowsSameOriginRequestsWithoutAnOriginHeader() throws Exception {
+        Map<String, String> headers = new HashMap<>();
+        AtomicInteger status = new AtomicInteger();
+        AtomicBoolean chainCalled = new AtomicBoolean();
+
+        HttpServletRequest request = request(null, "GET");
+        HttpServletResponse response = response(headers, status);
+        FilterChain chain = (ServletRequest req, ServletResponse res) ->
+                chainCalled.set(true);
+
+        new CorsFilter().doFilter(request, response, chain);
+
+        assertTrue(chainCalled.get());
+        assertFalse(headers.containsKey("Access-Control-Allow-Origin"));
+        assertEquals(0, status.get());
+    }
+
     private HttpServletRequest request(String origin, String method) {
         return proxy(HttpServletRequest.class, (proxy, calledMethod, args) ->
                 switch (calledMethod.getName()) {

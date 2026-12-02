@@ -38,7 +38,7 @@ public class CorsFilter implements Filter {
 
         String origen = req.getHeader("Origin");
 
-        if (ALLOWED_ORIGINS.contains(origen)) {
+        if (origen != null && ALLOWED_ORIGINS.contains(origen)) {
             res.setHeader("Access-Control-Allow-Origin", origen);
             res.setHeader("Access-Control-Allow-Credentials", "true");
         }
