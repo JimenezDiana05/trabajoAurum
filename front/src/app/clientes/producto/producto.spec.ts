@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { provideAppTestingDependencies } from '../../../testing/providers';
 import { Producto } from './producto';
 
@@ -27,5 +28,21 @@ describe('Producto', () => {
 
     expect(fixture.nativeElement.querySelector('.product-layout')).not.toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain('Cargando producto');
+  });
+
+  it('confirms the product was added before returning to the origin', () => {
+    const events: string[] = [];
+    vi.spyOn(window, 'alert').mockImplementation(() => events.push('alert'));
+    vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockImplementation(async () => {
+      events.push('navigate');
+      return true;
+    });
+    component.returnUrl = '/inicio-cliente#productos';
+
+    component.addToCart();
+
+    expect(window.alert).toHaveBeenCalledWith('La pieza se agregó correctamente a tu bolsa.');
+    expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledWith('/inicio-cliente#productos');
+    expect(events).toEqual(['alert', 'navigate']);
   });
 });

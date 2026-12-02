@@ -1,5 +1,5 @@
 import { Component, OnInit, AfterViewInit } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService, ProductoCliente, mensajeErrorApi } from '../../core/api.service';
 
 interface ProductData {
@@ -99,7 +99,8 @@ export class Producto implements OnInit, AfterViewInit {
 
   constructor(
     private readonly route: ActivatedRoute,
-    private readonly api: ApiService
+    private readonly api: ApiService,
+    private readonly router: Router
   ) {}
 
   get totalPrice(): string {
@@ -280,6 +281,8 @@ export class Producto implements OnInit, AfterViewInit {
       });
       this.addedToCart = true;
       this.addMessage = 'La pieza se agregó correctamente a tu bolsa.';
+      window.alert(this.addMessage);
+      void this.router.navigateByUrl(this.returnUrl);
     } catch (error) {
       console.error('No se pudo agregar el producto a la bolsa.', error);
       this.addedToCart = false;
