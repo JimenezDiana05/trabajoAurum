@@ -47,7 +47,7 @@ describe('AdminProfileComponent', () => {
 
   it('loads profile data into the form and saves edits made in the fields', () => {
     const component = fixture.componentInstance;
-    expect(component.perfilCargado).toBe(true);
+    expect(component.perfilCargado()).toBe(true);
 
     const nameInput = fixture.nativeElement.querySelector('[name="nombre"]') as HTMLInputElement;
     const emailInput = fixture.nativeElement.querySelector('[name="correo"]') as HTMLInputElement;
@@ -65,7 +65,7 @@ describe('AdminProfileComponent', () => {
 
     expect(savedProfile?.nombre).toBe('Mariana Elena');
     expect(savedProfile?.correo).toBe(profile.correo);
-    expect(component.mensaje).toBe('Tu perfil se guardó correctamente.');
+    expect(component.mensaje()).toBe('Tu perfil se guardó correctamente.');
   });
 
   it('provides a link back to the admin home', () => {
@@ -101,7 +101,7 @@ describe('AdminProfileComponent', () => {
 
     expect(() => component.guardar(form)).not.toThrow();
     expect(savedProfile).toBeUndefined();
-    expect(component.error).toBe(true);
+    expect(component.error()).toBe(true);
   });
 
   it('shows load errors and can retry loading the profile', () => {
@@ -110,13 +110,16 @@ describe('AdminProfileComponent', () => {
     loadProfile.mockReturnValue(throwError(() => new Error('offline')));
 
     component.cargarPerfil();
-    expect(component.perfilCargado).toBe(false);
-    expect(component.cargando).toBe(false);
-    expect(component.mensaje).toBe('No se pudo cargar tu perfil.');
+    expect(component.perfilCargado()).toBe(false);
+    expect(component.cargando()).toBe(false);
+    expect(component.mensaje()).toBe('No se pudo cargar tu perfil.');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('No se pudo cargar tu perfil.');
+    expect(fixture.nativeElement.querySelector('.profile-retry')).not.toBeNull();
 
     loadProfile.mockReturnValue(of(profile));
     component.cargarPerfil();
-    expect(component.perfilCargado).toBe(true);
+    expect(component.perfilCargado()).toBe(true);
     expect(component.perfil.nombre).toBe(profile.nombre);
   });
 
@@ -127,13 +130,15 @@ describe('AdminProfileComponent', () => {
       vi.spyOn(TestBed.inject(ApiService), 'perfilAdministrador').mockReturnValue(NEVER);
 
       component.cargarPerfil();
-      expect(component.cargando).toBe(true);
+      expect(component.cargando()).toBe(true);
 
       await vi.advanceTimersByTimeAsync(15001);
+      fixture.detectChanges();
 
-      expect(component.cargando).toBe(false);
-      expect(component.error).toBe(true);
-      expect(component.mensaje).toContain('El servidor tardó demasiado');
+      expect(component.cargando()).toBe(false);
+      expect(component.error()).toBe(true);
+      expect(component.mensaje()).toContain('El servidor tardó demasiado');
+      expect(fixture.nativeElement.querySelector('.profile-retry')).not.toBeNull();
     } finally {
       vi.useRealTimers();
     }
@@ -147,7 +152,7 @@ describe('AdminProfileComponent', () => {
 
     component.guardar(form);
 
-    expect(component.guardando).toBe(false);
-    expect(component.mensaje).toBe('No se pudo guardar tu perfil.');
+    expect(component.guardando()).toBe(false);
+    expect(component.mensaje()).toBe('No se pudo guardar tu perfil.');
   });
 });
