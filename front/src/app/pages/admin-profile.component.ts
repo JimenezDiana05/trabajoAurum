@@ -1,5 +1,6 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { TimeoutError, timeout } from 'rxjs';
 import { ApiService, ClienteApi, mensajeErrorApi } from '../core/api.service';
 
@@ -8,10 +9,11 @@ type DatosPerfil = Omit<ClienteApi, 'id_cliente'>;
 @Component({
   selector: 'app-admin-profile',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   template: `
     <main class="account-main admin-profile-main">
       <div class="admin-profile-content">
+        <a class="profile-back" routerLink="/inicio"><span aria-hidden="true">‹</span> Regresar</a>
         <section class="account-intro">
           <p class="eyebrow">Cuenta de trabajo</p>
           <h1>Mi perfil</h1>
@@ -127,7 +129,9 @@ export class AdminProfileComponent implements OnInit {
 
   guardar(form: NgForm): void {
     if (!this.perfilCargado || this.guardando) return;
-    if (!this.perfil.nombre.trim() || !this.perfil.apellido_paterno.trim() || !form.valid) {
+    const nombre = this.textoPerfil(this.perfil.nombre);
+    const apellidoPaterno = this.textoPerfil(this.perfil.apellido_paterno);
+    if (!nombre || !apellidoPaterno || !form.valid) {
       form.control.markAllAsTouched();
       this.mensaje = 'Corrige los campos marcados antes de guardar.';
       this.error = true;
@@ -139,13 +143,13 @@ export class AdminProfileComponent implements OnInit {
     this.mensaje = '';
     const cambios: DatosPerfil = {
       ...this.perfil,
-      nombre: this.perfil.nombre.trim(),
-      apellido_paterno: this.perfil.apellido_paterno.trim(),
-      apellido_materno: this.perfil.apellido_materno.trim(),
-      telefono: this.perfil.telefono.trim(),
+      nombre,
+      apellido_paterno: apellidoPaterno,
+      apellido_materno: this.textoPerfil(this.perfil.apellido_materno),
+      telefono: this.textoPerfil(this.perfil.telefono),
       correo: this.correoOriginal
     };
-    this.api.actualizarPerfilAdministrador(cambios).subscribe({
+    this.api.actualizarPerfilAdministrador(cambios).pipe(timeout({ first: 15000 })).subscribe({
       next: profile => {
         this.perfil = this.datosPerfil(profile);
         this.correoOriginal = profile.correo;
@@ -155,7 +159,9 @@ export class AdminProfileComponent implements OnInit {
         this.notificarPerfilActualizado(profile);
       },
       error: error => {
-        this.mensaje = mensajeErrorApi(error, 'No se pudo guardar tu perfil.');
+        this.mensaje = error instanceof TimeoutError
+          ? 'El servidor tardó demasiado en guardar los cambios. Intenta nuevamente.'
+          : mensajeErrorApi(error, 'No se pudo guardar tu perfil.');
         this.guardando = false;
         this.error = true;
       }
@@ -164,12 +170,16 @@ export class AdminProfileComponent implements OnInit {
 
   private datosPerfil(profile: ClienteApi): DatosPerfil {
     return {
-      nombre: profile.nombre,
-      apellido_paterno: profile.apellido_paterno,
+      nombre: profile.nombre ?? '',
+      apellido_paterno: profile.apellido_paterno ?? '',
       apellido_materno: profile.apellido_materno ?? '',
       telefono: profile.telefono ?? '',
       correo: profile.correo
     };
+  }
+
+  private textoPerfil(value: string | null | undefined): string {
+    return typeof value === 'string' ? value.trim() : '';
   }
 
   private notificarPerfilActualizado(profile: ClienteApi): void {

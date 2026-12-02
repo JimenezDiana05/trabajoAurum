@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { NgForm } from '@angular/forms';
+import { provideRouter } from '@angular/router';
 import { NEVER, of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { ApiService, ClienteApi } from '../core/api.service';
@@ -23,16 +24,19 @@ describe('AdminProfileComponent', () => {
     savedProfile = undefined;
     await TestBed.configureTestingModule({
       imports: [AdminProfileComponent],
-      providers: [{
-        provide: ApiService,
-        useValue: {
-          perfilAdministrador: () => of(profile),
-          actualizarPerfilAdministrador: (data: Omit<ClienteApi, 'id_cliente'>) => {
-            savedProfile = data;
-            return of({ id_cliente: profile.id_cliente, ...data });
+      providers: [
+        provideRouter([]),
+        {
+          provide: ApiService,
+          useValue: {
+            perfilAdministrador: () => of(profile),
+            actualizarPerfilAdministrador: (data: Omit<ClienteApi, 'id_cliente'>) => {
+              savedProfile = data;
+              return of({ id_cliente: profile.id_cliente, ...data });
+            }
           }
         }
-      }]
+      ]
     }).compileComponents();
 
     fixture = TestBed.createComponent(AdminProfileComponent);
@@ -64,6 +68,11 @@ describe('AdminProfileComponent', () => {
     expect(component.mensaje).toBe('Tu perfil se guardó correctamente.');
   });
 
+  it('provides a link back to the admin home', () => {
+    const back = fixture.nativeElement.querySelector('.profile-back') as HTMLAnchorElement;
+    expect(back.getAttribute('href')).toBe('/inicio');
+  });
+
   it('does not save names with digits or phone numbers longer than 10 digits', () => {
     const component = fixture.componentInstance;
     const nameInput = fixture.nativeElement.querySelector('[name="nombre"]') as HTMLInputElement;
@@ -83,6 +92,16 @@ describe('AdminProfileComponent', () => {
     fixture.detectChanges();
     component.guardar(form);
     expect(savedProfile).toBeUndefined();
+  });
+
+  it('rejects null required names without throwing', () => {
+    const component = fixture.componentInstance;
+    Object.assign(component.perfil, { nombre: null, apellido_paterno: null });
+    const form = fixture.debugElement.query(By.directive(NgForm)).injector.get(NgForm);
+
+    expect(() => component.guardar(form)).not.toThrow();
+    expect(savedProfile).toBeUndefined();
+    expect(component.error).toBe(true);
   });
 
   it('shows load errors and can retry loading the profile', () => {
