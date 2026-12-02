@@ -30,7 +30,7 @@ import { ApiService, Producto } from '../core/api.service';
           <article>
             <div class="img" [style.background-image]="'url('+p.imagen+')'">
               <span class="n">{{ (i+1).toString().padStart(2,'0') }}</span>
-              <button class="fav" (click)="toggleFav(p.idProducto)">{{ favs().has(p.idProducto) ? '♥' : '♡' }}</button></div>
+            </div>
             <h3 class="serif">{{p.nombre}}</h3>
             <span>{{p.precio | currency:'MXN':'symbol-narrow':'1.0-0'}}</span>
           </article>}
@@ -49,7 +49,6 @@ import { ApiService, Producto } from '../core/api.service';
     .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:28px}
     .img{aspect-ratio:1;background:var(--soft) center/cover;position:relative;margin-bottom:14px}
     .n{position:absolute;top:12px;left:14px;color:#fff;font:12px 'JetBrains Mono'}
-    .fav{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;border:0;background:#fff;font-size:20px;cursor:pointer}
     .state.is-error{color:#a42d26}
     .retry{margin-left:12px;padding:10px 16px;border:1px solid var(--line);background:#fff;cursor:pointer}
     h3{font-size:24px;font-weight:500;margin:0 0 4px}
@@ -77,7 +76,6 @@ export class HomeComponent {
   cats = computed(() => ['Todos', ...new Set(this.productos().map(p => p.categoria))]);
   cat = signal('Todos'); orden = signal<'asc'|'desc'>('asc');
   productos = signal<Producto[]>([]); cargando = signal(true); error = signal(false);
-  favs = signal(new Set<string>());
   lista = computed(() => this.productos()
     .filter(p => this.cat() === 'Todos' || p.categoria.toLocaleLowerCase('es') === this.cat().toLocaleLowerCase('es'))
     .sort((a, b) => this.orden() === 'asc' ? a.precio - b.precio : b.precio - a.precio));
@@ -100,5 +98,4 @@ export class HomeComponent {
       }
     });
   }
-  toggleFav(id: string) { const s = new Set(this.favs()); s.has(id) ? s.delete(id) : s.add(id); this.favs.set(s); }
 }

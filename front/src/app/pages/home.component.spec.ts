@@ -49,4 +49,8 @@ describe('HomeComponent', () => {
     expect(fixture.debugElement.queryAll(By.css('.grid article')).length).toBe(1);
     expect(fixture.nativeElement.textContent).toContain('Dije de plata');
   });
+
+  it('does not show favorite controls in the admin catalog', () => {
+    expect(fixture.nativeElement.querySelector('.fav')).toBeNull();
+  });
 });
