@@ -63,6 +63,23 @@ class CheckoutAddressValidationTest {
         assertTrue(servlet.validarDireccion(address).contains("colonia"));
     }
 
+    @Test
+    void rejectsUnsupportedStreetNumberCharacters() throws Exception {
+        JsonNode address = mapper.readTree(validAddress("01234", "Ciudad de México", "Centro 2")
+                .replace("\"numero\":\"10\"", "\"numero\":\"10@\""));
+
+        assertTrue(servlet.validarDireccion(address).contains("número"));
+    }
+
+    @Test
+    void rejectsUnsupportedReferenceCharacters() throws Exception {
+        JsonNode address = mapper.readTree(validAddress("01234", "Ciudad de México", "Centro 2")
+                .replace("\"estado\":\"Ciudad de México\"", "\"estado\":\"Ciudad de México\","
+                        + "\"referencias\":\"Puerta @\""));
+
+        assertTrue(servlet.validarDireccion(address).contains("referencias"));
+    }
+
     private String validAddress(String postalCode, String state, String neighborhood) {
         return validAddress(postalCode, "Ciudad de México", state, neighborhood);
     }

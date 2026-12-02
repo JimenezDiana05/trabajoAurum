@@ -26,6 +26,30 @@ describe('DetallePedido', () => {
     expect(component).toBeTruthy();
   });
 
+  it('prefills the contact fields from the saved customer profile', async () => {
+    const api = TestBed.inject(ApiService);
+    vi.spyOn(api, 'perfil').mockReturnValue(of({
+      id_cliente: 1,
+      nombre: 'Diana',
+      apellido_paterno: 'Jiménez',
+      apellido_materno: 'López',
+      telefono: '5512345678',
+      correo: 'diana@example.test'
+    }));
+    fixture.destroy();
+    fixture = TestBed.createComponent(DetallePedido);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const form = fixture.nativeElement.querySelector('.checkout-form') as HTMLFormElement;
+
+    expect((form.elements.namedItem('nombre') as HTMLInputElement).value).toBe('Diana');
+    expect((form.elements.namedItem('apellido') as HTMLInputElement).value).toBe('Jiménez López');
+    expect((form.elements.namedItem('correo') as HTMLInputElement).value).toBe('diana@example.test');
+    expect((form.elements.namedItem('telefono') as HTMLInputElement).value).toBe('5512345678');
+  });
+
   it('accepts a blank optional street number', () => {
     const form = fixture.nativeElement.querySelector('.checkout-form') as HTMLFormElement;
     const values: Record<string, string> = {
@@ -46,7 +70,7 @@ describe('DetallePedido', () => {
     expect(fixture.nativeElement.querySelector('.checkout-status').textContent)
       .toContain('El carrito está vacío.');
     expect((form.elements.namedItem('numero') as HTMLInputElement).getAttribute('aria-invalid'))
-      .toBeNull();
+      .toBe('false');
   });
 
   it('shows a Spanish validation message for letters in the postal code', () => {
@@ -116,9 +140,57 @@ describe('DetallePedido', () => {
       .toContain('La ciudad solo puede contener letras');
   });
 
+  it('validates optional street number and references when provided', () => {
+    const form = fixture.nativeElement.querySelector('.checkout-form') as HTMLFormElement;
+    const values: Record<string, string> = {
+      calle: 'Calle 16 de Septiembre',
+      numero: '10@',
+      colonia: 'Centro 2',
+      cp: '01234',
+      ciudad: 'Ciudad de México',
+      estado: 'Ciudad de México',
+      referencias: 'Puerta @'
+    };
+    for (const [name, value] of Object.entries(values)) {
+      (form.elements.namedItem(name) as HTMLInputElement).value = value;
+    }
+
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+
+    expect((form.elements.namedItem('numero') as HTMLInputElement).getAttribute('aria-invalid'))
+      .toBe('true');
+    expect(fixture.nativeElement.querySelector('#error-numero').textContent)
+      .toContain('El número solo puede contener');
+    expect((form.elements.namedItem('referencias') as HTMLInputElement).getAttribute('aria-invalid'))
+      .toBe('true');
+    expect(fixture.nativeElement.querySelector('#error-referencias').textContent)
+      .toContain('Las referencias permiten');
+  });
+
+  it('removes non-letter and non-digit input from payment fields', () => {
+    const form = fixture.nativeElement.querySelector('.checkout-form') as HTMLFormElement;
+    const inputValues: Record<string, string> = {
+      cardholder: 'Diana2 López!',
+      cardNumber: '1234abcd567890123456',
+      cardExpiry: '05a/30',
+      cardCvc: '12a3'
+    };
+
+    for (const [name, value] of Object.entries(inputValues)) {
+      const input = form.elements.namedItem(name) as HTMLInputElement;
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    expect((form.elements.namedItem('cardholder') as HTMLInputElement).value).toBe('Diana López');
+    expect((form.elements.namedItem('cardNumber') as HTMLInputElement).value).toBe('1234567890123456');
+    expect((form.elements.namedItem('cardExpiry') as HTMLInputElement).value).toBe('05/30');
+    expect((form.elements.namedItem('cardCvc') as HTMLInputElement).value).toBe('123');
+  });
+
   it('creates an order, confirms the exact amount, and empties the cart', async () => {
     const api = TestBed.inject(ApiService);
-    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const createOrder = vi.spyOn(api, 'crearPedido').mockReturnValue(of({
       id_pedido: 42,
       total: 2500,
@@ -149,8 +221,8 @@ describe('DetallePedido', () => {
       ciudad: 'Ciudad de México',
       estado: 'Ciudad de México',
       cardholder: 'Tarjeta Demo',
-      cardNumber: '0000 0000 0000 0000',
-      cardExpiry: '12/99',
+      cardNumber: '0000000000000000',
+      cardExpiry: '05/30',
       cardCvc: '123'
     };
     for (const [name, value] of Object.entries(values)) {
@@ -168,7 +240,8 @@ describe('DetallePedido', () => {
       monto: 2500,
       tipo: 'Tarjeta de crédito (demo)'
     });
-    expect(JSON.stringify(createOrder.mock.calls[0]?.[0])).not.toContain('0000 0000 0000 0000');
+    expect(navigate).toHaveBeenCalledWith(['/pedidos']);
+    expect(JSON.stringify(createOrder.mock.calls[0]?.[0])).not.toContain('0000000000000000');
     expect(localStorage.getItem('aurum-cart')).toBe('[]');
   });
 
@@ -195,16 +268,18 @@ describe('DetallePedido', () => {
       ciudad: 'Ciudad de México',
       estado: 'Ciudad de México',
       cardholder: 'Tarjeta Demo',
-      cardNumber: '0000 0000 0000 0000',
-      cardExpiry: '12/99',
+      cardNumber: '0000000000000000',
+      cardExpiry: '05/30',
       cardCvc: '123'
     };
     const invalidValues = [
       { field: 'cardholder', value: 'Demo 1', message: 'nombre del titular' },
-      { field: 'cardNumber', value: '1234 5678 9012 3456', message: 'número de tarjeta válido' },
-      { field: 'cardNumber', value: '0000 0000 0000 000a', message: 'número de tarjeta válido' },
+      { field: 'cardNumber', value: '123456789012345', message: 'exactamente 16 números' },
+      { field: 'cardNumber', value: '000000000000000a', message: 'exactamente 16 números' },
       { field: 'cardExpiry', value: '01/20', message: 'vigencia futura' },
-      { field: 'cardCvc', value: '12', message: '3 o 4 números' }
+      { field: 'cardExpiry', value: '0530', message: 'vigencia futura' },
+      { field: 'cardCvc', value: '12', message: 'exactamente 3 números' },
+      { field: 'cardCvc', value: '12a', message: 'exactamente 3 números' }
     ] as const;
 
     for (const invalid of invalidValues) {

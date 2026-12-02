@@ -228,6 +228,10 @@ public class CheckoutServlet extends HttpServlet {
         if (calle.length() < 2 || !calle.matches("[\\p{L}\\p{N} .,'#/-]+")) {
             return "La calle debe tener al menos dos caracteres y solo puede contener letras, números y signos comunes.";
         }
+        String numero = value(address, "numero");
+        if (numero.length() > 20 || !numero.isEmpty() && !numero.matches("[\\p{L}\\p{N} .#/-]+")) {
+            return "El número solo puede contener letras, números, espacios, puntos, # y guiones (máximo 20 caracteres).";
+        }
         String colonia = value(address, "colonia");
         if (colonia.length() < 2 || !colonia.matches("[\\p{L}\\p{N} .'-]+")) {
             return "La colonia solo puede contener letras, números, espacios, puntos y guiones.";
@@ -242,6 +246,10 @@ public class CheckoutServlet extends HttpServlet {
         String estado = value(address, "estado");
         if (estado.length() < 2 || !estado.matches("[\\p{L} .'-]+")) {
             return "El estado solo puede contener letras, espacios y guiones.";
+        }
+        String referencias = value(address, "referencias");
+        if (referencias.length() > 250 || !referencias.matches("[\\p{L}\\p{N} ,.;:#/-]*")) {
+            return "Las referencias permiten letras, números y signos comunes (máximo 250 caracteres).";
         }
         return null;
     }

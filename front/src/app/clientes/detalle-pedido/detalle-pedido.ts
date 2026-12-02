@@ -12,7 +12,7 @@ interface CartItem {
   engraving?: string;
 }
 
-type AddressField = 'calle' | 'colonia' | 'cp' | 'ciudad' | 'estado';
+type AddressField = 'calle' | 'numero' | 'colonia' | 'cp' | 'ciudad' | 'estado' | 'referencias';
 
 const addressRules: Array<{
   name: AddressField;
@@ -23,6 +23,11 @@ const addressRules: Array<{
     name: 'calle',
     validate: value => value.length >= 2 && /^[\p{L}\p{N} .,'#/-]+$/u.test(value),
     message: 'La calle debe tener al menos dos caracteres y solo puede contener letras, números y signos comunes.'
+  },
+  {
+    name: 'numero',
+    validate: value => value.length === 0 || (value.length <= 20 && /^[\p{L}\p{N} .#/-]+$/u.test(value)),
+    message: 'El número solo puede contener letras, números, espacios, puntos, # y guiones (máximo 20 caracteres).'
   },
   {
     name: 'colonia',
@@ -43,29 +48,17 @@ const addressRules: Array<{
     name: 'estado',
     validate: value => value.length >= 2 && /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ .'-]+$/.test(value),
     message: 'El estado solo puede contener letras, espacios y guiones.'
+  },
+  {
+    name: 'referencias',
+    validate: value => value.length <= 250 && /^[\p{L}\p{N} ,.;:#/-]*$/u.test(value),
+    message: 'Las referencias permiten letras, números y signos comunes (máximo 250 caracteres).'
   }
 ];
 
 type CardField = 'cardholder' | 'cardNumber' | 'cardExpiry' | 'cardCvc';
 
-const isValidCardNumber = (value: string): boolean => {
-  if (!/^[0-9 -]+$/.test(value.trim())) return false;
-  const digits = value.replace(/[ -]/g, '');
-  if (!/^\d{13,19}$/.test(digits)) return false;
-
-  let sum = 0;
-  let doubleDigit = false;
-  for (let index = digits.length - 1; index >= 0; index -= 1) {
-    let digit = Number(digits[index]);
-    if (doubleDigit) {
-      digit *= 2;
-      if (digit > 9) digit -= 9;
-    }
-    sum += digit;
-    doubleDigit = !doubleDigit;
-  }
-  return sum % 10 === 0;
-};
+const isValidCardNumber = (value: string): boolean => /^[0-9]{16}$/.test(value);
 
 const paymentRules: Array<{
   name: CardField;
@@ -74,13 +67,13 @@ const paymentRules: Array<{
 }> = [
   {
     name: 'cardholder',
-    validate: value => value.trim().length >= 3 && /^[\p{L} .'-]+$/u.test(value.trim()),
-    message: 'Escribe el nombre del titular usando solo letras y espacios.'
+    validate: value => value.trim().length >= 3 && /^[\p{L} ]+$/u.test(value.trim()),
+    message: 'El nombre del titular solo puede contener letras y espacios.'
   },
   {
     name: 'cardNumber',
     validate: isValidCardNumber,
-    message: 'Escribe un número de tarjeta válido de 13 a 19 dígitos.'
+    message: 'La tarjeta debe contener exactamente 16 números, sin letras.'
   },
   {
     name: 'cardExpiry',
@@ -97,8 +90,8 @@ const paymentRules: Array<{
   },
   {
     name: 'cardCvc',
-    validate: value => /^[0-9]{3,4}$/.test(value.trim()),
-    message: 'El código de seguridad debe tener 3 o 4 números.'
+    validate: value => /^[0-9]{3}$/.test(value.trim()),
+    message: 'El CVV debe contener exactamente 3 números.'
   }
 ];
 
@@ -147,6 +140,15 @@ export class DetallePedido implements AfterViewInit {
           this.validarCampoTarjeta(form, rule);
         });
         field.addEventListener('input', () => {
+          if (rule.name === 'cardholder') {
+            field.value = field.value.replace(/[^\p{L} ]/gu, '');
+          } else if (rule.name === 'cardNumber') {
+            field.value = field.value.replace(/\D/g, '').slice(0, 16);
+          } else if (rule.name === 'cardExpiry') {
+            field.value = field.value.replace(/[^0-9/]/g, '').slice(0, 5);
+          } else {
+            field.value = field.value.replace(/\D/g, '').slice(0, 3);
+          }
           if (this.camposTarjetaTocados.has(rule.name)) {
             this.validarCampoTarjeta(form, rule);
           }
@@ -219,10 +221,10 @@ export class DetallePedido implements AfterViewInit {
 
     this.api.perfil().subscribe({
       next: customer => {
-        this.setValue(form, 'nombre', customer.nombre);
+        this.setValue(form, 'nombre', customer.nombre ?? '');
         this.setValue(form, 'apellido', [customer.apellido_paterno, customer.apellido_materno].filter(Boolean).join(' '));
-        this.setValue(form, 'correo', customer.correo);
-        this.setValue(form, 'telefono', customer.telefono);
+        this.setValue(form, 'correo', customer.correo ?? '');
+        this.setValue(form, 'telefono', customer.telefono ?? '');
       },
       error: error => {
         if (status) status.textContent = mensajeErrorApi(error, 'Inicia sesión para finalizar tu pedido.');
