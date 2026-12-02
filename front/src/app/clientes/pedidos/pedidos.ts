@@ -172,7 +172,45 @@ export class Pedidos implements AfterViewInit {
     const total = this.orderMeta('Monto', new Intl.NumberFormat('es-MX', {
       style: 'currency', currency: 'MXN', maximumFractionDigits: 0
     }).format(order.total));
-    card.append(image, info, shipping, date, total);
+    const payment = document.createElement('div');
+    payment.className = 'order-meta payment-meta';
+    const paymentLabel = document.createElement('small');
+    paymentLabel.textContent = 'Pago';
+    const paymentStatus = document.createElement('strong');
+    paymentStatus.className = 'payment-status';
+    paymentStatus.textContent = order.pagoConfirmado
+      ? 'Confirmación manual registrada'
+      : 'Pendiente';
+    payment.append(paymentLabel, paymentStatus);
+
+    if (!order.pagoConfirmado) {
+      const confirmButton = document.createElement('button');
+      confirmButton.className = 'confirm-payment';
+      confirmButton.type = 'button';
+      confirmButton.textContent = 'Confirmar pago manual';
+      confirmButton.addEventListener('click', () => {
+        confirmButton.disabled = true;
+        paymentStatus.textContent = 'Registrando confirmación…';
+        this.api.registrarPago({
+          id_pedido: order.id_pedido,
+          monto: order.total,
+          tipo: 'Confirmación manual'
+        }).subscribe({
+          next: () => {
+            order.pagoConfirmado = true;
+            paymentStatus.textContent = 'Confirmación manual registrada';
+            confirmButton.remove();
+          },
+          error: error => {
+            paymentStatus.textContent = mensajeErrorApi(error, 'No se pudo confirmar. Intenta nuevamente.');
+            confirmButton.disabled = false;
+          }
+        });
+      });
+      payment.append(confirmButton);
+    }
+
+    card.append(image, info, shipping, date, total, payment);
     return card;
   }
 

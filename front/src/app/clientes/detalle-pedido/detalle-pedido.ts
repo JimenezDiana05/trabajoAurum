@@ -7,6 +7,7 @@ interface CartItem {
   name: string;
   price: number;
   quantity: number;
+  image?: string;
   variant?: string;
   engraving?: string;
 }
@@ -20,8 +21,8 @@ const addressRules: Array<{
 }> = [
   {
     name: 'calle',
-    validate: value => value.length >= 2,
-    message: 'Escribe una calle con al menos dos caracteres.'
+    validate: value => value.length >= 2 && /^[\p{L}\p{N} .,'#/-]+$/u.test(value),
+    message: 'La calle debe tener al menos dos caracteres y solo puede contener letras, números y signos comunes.'
   },
   {
     name: 'colonia',
@@ -35,8 +36,8 @@ const addressRules: Array<{
   },
   {
     name: 'ciudad',
-    validate: value => value.length >= 2,
-    message: 'Escribe una ciudad con al menos dos caracteres.'
+    validate: value => value.length >= 2 && /^[\p{L} .'-]+$/u.test(value),
+    message: 'La ciudad solo puede contener letras, espacios, puntos y guiones.'
   },
   {
     name: 'estado',
@@ -57,6 +58,8 @@ export class DetallePedido implements AfterViewInit {
   private readonly router = inject(Router);
   private readonly api = inject(ApiService);
   private readonly camposTocados = new Set<AddressField>();
+  private orderId: number | null = null;
+  private orderTotal = 0;
 
   ngAfterViewInit(): void {
     if (typeof document === 'undefined') return;
@@ -88,8 +91,17 @@ export class DetallePedido implements AfterViewInit {
 
     let items: CartItem[] = [];
     try {
-      const stored = JSON.parse(localStorage.getItem('aurum-cart') || '[]');
-      if (Array.isArray(stored)) items = stored;
+      const stored: unknown = JSON.parse(localStorage.getItem('aurum-cart') || '[]');
+      if (Array.isArray(stored)) {
+        items = stored.filter((item): item is CartItem =>
+          Boolean(item) &&
+          typeof item.id === 'string' &&
+          typeof item.name === 'string' &&
+          Number.isFinite(item.price) &&
+          Number.isInteger(item.quantity) &&
+          item.quantity > 0
+        );
+      }
     } catch (error) {
       console.error('No se pudo recuperar el carrito.', error);
     }
@@ -103,16 +115,8 @@ export class DetallePedido implements AfterViewInit {
         link.setAttribute('aria-label', `Ver ${item.name}`);
 
         const image = document.createElement('img');
-        image.src = `https://images.unsplash.com/${({
-          eclat: 'photo-1605100804763-247f67b3557e',
-          halo: 'photo-1617038220319-276d3cfab638',
-          lumiere: 'photo-1535632066927-ab7c9ab60908',
-          riviere: 'photo-1611591437281-460bfbe1220a',
-          estela: 'photo-1611652022419-a9419f74343d',
-          orbita: 'photo-1599643478518-a784e5dc4c8f',
-          serein: 'photo-1611652022419-a9419f74343d',
-          celeste: 'photo-1617038220319-276d3cfab638'
-        } as Record<string, string>)[item.id] || 'photo-1605100804763-247f67b3557e'}?auto=format&fit=crop&w=160&q=85`;
+        image.src = item.image ||
+          'https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=160&q=85';
         image.alt = '';
 
         const details = document.createElement('span');
@@ -156,6 +160,14 @@ export class DetallePedido implements AfterViewInit {
 
     form?.addEventListener('submit', event => {
       event.preventDefault();
+      const data = new FormData(form);
+      const paymentType = String(data.get('tipo_pago') || '');
+
+      if (this.orderId !== null) {
+        this.confirmarPago(this.orderId, this.orderTotal, paymentType, status, submit);
+        return;
+      }
+
       if (!this.validarDireccion(form)) {
         if (status) status.textContent = 'Corrige los campos marcados antes de confirmar el pedido.';
         form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
@@ -166,7 +178,6 @@ export class DetallePedido implements AfterViewInit {
         return;
       }
 
-      const data = new FormData(form);
       if (submit) submit.disabled = true;
       if (status) status.textContent = 'Registrando tu pedido…';
       this.api.crearPedido({
@@ -185,19 +196,52 @@ export class DetallePedido implements AfterViewInit {
         }))
       }).subscribe({
         next: result => {
+          this.orderId = result.id_pedido;
+          this.orderTotal = result.total;
           try {
             localStorage.setItem('aurum-cart', '[]');
+            items = [];
           } catch (error) {
             console.error('El pedido se guardó, pero no se pudo limpiar el carrito local.', error);
           }
-          if (status) status.textContent = `Pedido ${result.id_pedido} registrado. El pago queda pendiente.`;
-          void this.router.navigate(['/pedidos']);
+          this.confirmarPago(result.id_pedido, result.total, paymentType, status, submit);
         },
         error: error => {
           if (status) status.textContent = mensajeErrorApi(error, 'No se pudo registrar el pedido. Intenta nuevamente.');
           if (submit) submit.disabled = false;
         }
       });
+    });
+  }
+
+  private confirmarPago(
+    orderId: number,
+    total: number,
+    type: string,
+    status: HTMLElement | null,
+    submit: HTMLButtonElement | null
+  ): void {
+    if (submit) submit.disabled = true;
+    if (status) status.textContent = `Pedido ${orderId} creado. Registrando la confirmación manual…`;
+
+    this.api.registrarPago({
+      id_pedido: orderId,
+      monto: total,
+      tipo: type
+    }).subscribe({
+      next: response => {
+        if (status) status.textContent = response.mensaje;
+        void this.router.navigate(['/pedidos']);
+      },
+      error: error => {
+        if (status) {
+          status.textContent = `El pedido ${orderId} ya está creado, pero no se pudo confirmar el pago. Reintenta aquí o desde Mis pedidos. ${mensajeErrorApi(error, 'Intenta nuevamente.')}`;
+        }
+        if (submit) {
+          submit.disabled = false;
+          submit.textContent = 'Reintentar confirmación de pago';
+        }
+      }
     });
   }
 

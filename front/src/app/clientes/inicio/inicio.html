@@ -3,7 +3,7 @@
       <span class="hamburger" aria-hidden="true"><i></i><i></i></span>
       <span class="menu-label">Menú</span>
     </button>
-    <a class="wordmark" href="#inicio" aria-label="Aurum, ir al inicio"><span>AURUM</span><small>Alta joyería</small></a>
+    <a class="wordmark" routerLink="/inicio-cliente" fragment="inicio" aria-label="Aurum, ir al inicio"><span>AURUM</span><small>Alta joyería</small></a>
     <div class="header-actions">
       <div class="account-menu">
         <button class="icon-button account-link" type="button" aria-label="Abrir menú de usuario" aria-expanded="false">
@@ -26,13 +26,13 @@
   <div class="menu-backdrop" hidden></div>
   <nav class="site-menu" id="site-menu" aria-label="Navegación principal" aria-hidden="true">
     <div class="menu-heading">
-      <a class="wordmark" href="#inicio">AURUM</a>
+      <a class="wordmark" routerLink="/inicio-cliente" fragment="inicio">AURUM</a>
       <button class="icon-button menu-close" type="button" aria-label="Cerrar menú">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>
       </button>
     </div>
     <ol class="menu-links">
-      <li><a href="#inicio"><span>01</span>Inicio</a></li>
+      <li><a routerLink="/inicio-cliente" fragment="inicio"><span>01</span>Inicio</a></li>
       <li><a routerLink="/catalogo"><span>02</span>Catálogo</a></li>
       <li><a routerLink="/pedidos"><span>03</span>Pedidos</a></li>
       <li><a routerLink="/carrito"><span>04</span>Carrito <b class="menu-cart-count">0</b></a></li>
@@ -97,7 +97,6 @@
           <div class="product-image">
             <a routerLink="/producto" [queryParams]="{ id: 'eclat' }" [state]="{ returnUrl: '/#productos' }" aria-label="Ver Anillo Solitario Éclat"><img src="https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&amp;fit=crop&amp;w=800&amp;q=85" alt="Anillo solitario Éclat en oro" loading="lazy"></a>
             <span class="product-badge">N.º 1 de hoy</span>
-            <button type="button" class="favorite-button" aria-label="Añadir Anillo Solitario Éclat a favoritos" aria-pressed="false">♡</button>
           </div>
           <p class="catalog-status" role="status" aria-live="polite">Cargando catálogo…</p>
           <div class="product-info">
@@ -108,7 +107,6 @@
         <article class="product-card" data-product="lumiere">
           <div class="product-image">
             <a routerLink="/producto" [queryParams]="{ id: 'lumiere' }" [state]="{ returnUrl: '/#productos' }" aria-label="Ver Pendientes Lumière"><img src="https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&amp;fit=crop&amp;w=800&amp;q=85" alt="Pendientes Lumière con piedras de color" loading="lazy"></a>
-            <button type="button" class="favorite-button" aria-label="Añadir Pendientes Lumière a favoritos" aria-pressed="false">♡</button>
           </div>
           <div class="product-info">
             <div class="product-copy"><h3><a routerLink="/producto" [queryParams]="{ id: 'lumiere' }" [state]="{ returnUrl: '/#productos' }">Pendientes Lumière</a></h3><p>Oro 18K · Diamantes</p><strong>$8,990</strong></div>
@@ -118,7 +116,6 @@
         <article class="product-card" data-product="riviere">
           <div class="product-image">
             <a routerLink="/producto" [queryParams]="{ id: 'riviere' }" [state]="{ returnUrl: '/#productos' }" aria-label="Ver Pulsera Rivière"><img src="https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&amp;fit=crop&amp;w=800&amp;q=85" alt="Pulsera Rivière de oro y piedras brillantes" loading="lazy"></a>
-            <button type="button" class="favorite-button" aria-label="Añadir Pulsera Rivière a favoritos" aria-pressed="false">♡</button>
           </div>
           <div class="product-info">
             <div class="product-copy"><h3><a routerLink="/producto" [queryParams]="{ id: 'riviere' }" [state]="{ returnUrl: '/#productos' }">Pulsera Rivière</a></h3><p>Oro 18K · 25 cm</p><strong>$18,490</strong></div>
@@ -128,7 +125,6 @@
         <article class="product-card" data-product="celeste">
           <div class="product-image">
             <a routerLink="/producto" [queryParams]="{ id: 'celeste' }" [state]="{ returnUrl: '/#productos' }" aria-label="Ver Brazalete Celeste"><img src="https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&amp;fit=crop&amp;w=800&amp;q=85" alt="Brazalete Celeste de diseño delicado" loading="lazy"></a>
-            <button type="button" class="favorite-button" aria-label="Añadir Alianza Celeste a favoritos" aria-pressed="false">♡</button>
           </div>
           <div class="product-info">
             <div class="product-copy"><h3><a routerLink="/producto" [queryParams]="{ id: 'celeste' }" [state]="{ returnUrl: '/#productos' }">Brazalete Celeste</a></h3><p>Plata · Edición especial</p><strong>$78,490</strong></div>
@@ -186,7 +182,7 @@
   </main>
 
   <footer class="site-footer">
-    <a class="wordmark" href="#inicio">AURUM</a>
+    <a class="wordmark" routerLink="/inicio-cliente" fragment="inicio">AURUM</a>
     <p>Joyas para toda una vida.</p>
     <small>Ciudad de México · 2025</small>
     <a class="back-to-top" href="#inicio">Volver arriba ↑</a>

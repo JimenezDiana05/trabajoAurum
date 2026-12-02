@@ -38,7 +38,9 @@ public class MisPedidosServlet extends HttpServlet {
         }
         int clientId = ((Number) value).intValue();
 
-        String sql = "SELECT p.id_pedido, p.fecha_pedido, p.total, dp.id_producto, "
+        String sql = "SELECT p.id_pedido, p.fecha_pedido, p.total, "
+                + "EXISTS (SELECT 1 FROM pago pg WHERE pg.id_pedido = p.id_pedido) AS pago_confirmado, "
+                + "dp.id_producto, "
                 + "pr.nombre AS producto, pr.imagen, dp.precio "
                 + "FROM pedido p LEFT JOIN detalle_pedido dp ON dp.id_pedido = p.id_pedido "
                 + "LEFT JOIN producto pr ON pr.id_producto = dp.id_producto "
@@ -67,6 +69,7 @@ public class MisPedidosServlet extends HttpServlet {
                             valueMap.put("id_pedido", id);
                             valueMap.put("fecha_pedido", created == null ? null : created.toLocalDateTime().toString());
                             valueMap.put("total", result.getBigDecimal("total"));
+                            valueMap.put("pagoConfirmado", result.getBoolean("pago_confirmado"));
                             valueMap.put("productos", new ArrayList<Map<String, Object>>());
                             return valueMap;
                         } catch (SQLException error) {

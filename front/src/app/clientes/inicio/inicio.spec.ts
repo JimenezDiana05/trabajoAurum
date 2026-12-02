@@ -14,10 +14,18 @@ describe('Inicio', () => {
 
     fixture = TestBed.createComponent(Inicio);
     component = fixture.componentInstance;
+    fixture.detectChanges();
     await fixture.whenStable();
   });
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('keeps the home menu link on the customer home route', () => {
+    const homeLink = fixture.nativeElement.querySelector('.menu-links a') as HTMLAnchorElement;
+
+    expect(homeLink.textContent).toContain('Inicio');
+    expect(homeLink.getAttribute('href')).toBe('/inicio-cliente#inicio');
   });
 });

@@ -137,6 +137,7 @@ export interface PedidoCliente {
   fecha_pedido: string;
   total: number;
   estado: EstadoEnvio;
+  pagoConfirmado?: boolean;
   productos: Array<{
     id_producto: number;
     nombre: string;
@@ -168,6 +169,12 @@ export interface CheckoutRequest {
     id_producto: number;
     cantidad: number;
   }>;
+}
+
+export interface PagoManualRequest {
+  id_pedido: number;
+  monto: number;
+  tipo: string;
 }
 
 export interface LoginResponse {
@@ -667,6 +674,13 @@ export class ApiService {
       mensaje: string;
     }>(
       `${this.url}/checkout`,
+      data,
+      { withCredentials: true }
+    );
+
+  registrarPago = (data: PagoManualRequest) =>
+    this.http.post<{ mensaje: string }>(
+      `${this.url}/pagos`,
       data,
       { withCredentials: true }
     );

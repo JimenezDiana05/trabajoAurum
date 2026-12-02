@@ -119,7 +119,13 @@ describe('Producto', () => {
 
     expect(component.addMessage).toBe('La pieza se agregó correctamente a tu bolsa.');
     expect(navigate).not.toHaveBeenCalled();
-    expect(JSON.parse(localStorage.getItem('aurum-cart') || '[]')[0].id).toBe('9');
+    expect(JSON.parse(localStorage.getItem('aurum-cart') || '[]')[0]).toEqual(
+      expect.objectContaining({
+        id: '9',
+        name: 'Anillo de plata',
+        image: 'https://example.test/product.jpg'
+      })
+    );
     localStorage.removeItem('aurum-cart');
   });
 });

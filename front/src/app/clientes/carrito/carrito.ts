@@ -6,6 +6,7 @@ interface CartItem {
   name: string;
   price: number;
   quantity: number;
+  image?: string;
   variant?: string;
   engraving?: string;
 }
@@ -190,6 +191,7 @@ export class Carrito implements AfterViewInit {
         const image = card.querySelector('img');
         if (image) {
           image.src =
+            item.image ||
             images[item.id] ||
             'https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=500&q=85';
         }

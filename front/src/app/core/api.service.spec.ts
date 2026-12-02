@@ -238,6 +238,22 @@ describe('ApiService', () => {
     request.flush({ mensaje: 'Producto registrado correctamente.' });
   });
 
+  it('registers a manual payment with the order and exact server total', () => {
+    const payment = {
+      id_pedido: 12,
+      monto: 2500,
+      tipo: 'Confirmación manual'
+    };
+
+    api.registrarPago(payment).subscribe();
+
+    const request = http.expectOne('/api/pagos');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual(payment);
+    expect(request.request.withCredentials).toBe(true);
+    request.flush({ mensaje: 'Pago registrado y confirmado correctamente.' });
+  });
+
   it('includes existing shipments and orders that do not yet have a shipment row', () => {
     let result: { envios: Envio[]; advertencias: string[] } | undefined;
     api.enviosAdministrativos().subscribe(value => result = value);

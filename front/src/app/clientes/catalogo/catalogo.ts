@@ -8,6 +8,7 @@ interface CartItem {
   name: string;
   price: number;
   quantity: number;
+  image?: string;
 }
 
 @Component({
@@ -75,7 +76,6 @@ export class Catalogo implements AfterViewInit, OnDestroy {
       maximumFractionDigits: 0
     });
     const cartKey = 'aurum-cart';
-    const favoritesKey = 'aurum-favorites';
 
     const readStoredArray = (key: string): any[] => {
       try {
@@ -97,10 +97,6 @@ export class Catalogo implements AfterViewInit, OnDestroy {
         item.quantity > 0
     );
 
-    let favorites: string[] = readStoredArray(favoritesKey).filter(
-      (id: any): id is string => typeof id === 'string'
-    );
-
     const categorySlug = (category: string) => category.normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
     const materialSlug = (material: string) => {
@@ -120,6 +116,7 @@ export class Catalogo implements AfterViewInit, OnDestroy {
       card.dataset['brand'] = 'aurum';
       card.dataset['material'] = materialSlug(product.material);
       card.dataset['stock'] = String(product.stock);
+      card.dataset['image'] = product.imagen;
 
       const image = card.querySelector<HTMLImageElement>('.product-image img');
       if (image) {
@@ -162,15 +159,11 @@ export class Catalogo implements AfterViewInit, OnDestroy {
       if (price) price.textContent = new Intl.NumberFormat('es-MX', {
         style: 'currency', currency: 'MXN', maximumFractionDigits: 0
       }).format(product.precio);
-      const favorite = card.querySelector<HTMLButtonElement>('.favorite-button');
-      if (favorite) {
-        const isFavorite = favorites.includes(product.id);
-        favorite.setAttribute('aria-pressed', String(isFavorite));
-        favorite.textContent = isFavorite ? '♥' : '♡';
-        favorite.setAttribute('aria-label', `${isFavorite ? 'Quitar' : 'Añadir'} ${product.nombre} a favoritos`);
-      }
       const addButton = card.querySelector<HTMLButtonElement>('.add-to-cart');
       if (addButton) {
+        addButton.dataset['id'] = product.id;
+        addButton.dataset['name'] = product.nombre;
+        addButton.dataset['image'] = product.imagen;
         addButton.textContent = product.stock > 0 ? 'Agregar' : 'Agotado';
         addButton.disabled = product.stock <= 0;
         addButton.setAttribute('aria-label', `Agregar ${product.nombre} a la bolsa`);
@@ -270,6 +263,10 @@ export class Catalogo implements AfterViewInit, OnDestroy {
       items.forEach(item => {
         const row = document.createElement('article');
         row.className = 'cart-item';
+        const image = document.createElement('img');
+        image.src = item.image ||
+          'https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=160&q=85';
+        image.alt = item.name;
         const description = document.createElement('div');
         const name = document.createElement('h3');
         name.textContent = item.name;
@@ -312,7 +309,7 @@ export class Catalogo implements AfterViewInit, OnDestroy {
         const total = document.createElement('strong');
         total.className = 'cart-item-total';
         total.textContent = money.format(item.price * item.quantity);
-        row.append(description, total);
+        row.append(image, description, total);
         cartItemsElement.append(row);
       });
     };
@@ -414,41 +411,10 @@ export class Catalogo implements AfterViewInit, OnDestroy {
     document.querySelector('.brand-filter')?.addEventListener('change', applyFilters);
     document.querySelector('.material-filter')?.addEventListener('change', applyFilters);
 
-    document.querySelectorAll<HTMLButtonElement>('.favorite-button').forEach(button => {
-      const productId = button.closest<HTMLElement>('.catalog-card')?.dataset['id'] || '';
-      const isFavorite = favorites.includes(productId);
-      button.setAttribute('aria-pressed', String(isFavorite));
-      button.textContent = isFavorite ? '♥' : '♡';
-      button.addEventListener('click', () => {
-        const favorite = button.getAttribute('aria-pressed') !== 'true';
-        button.setAttribute('aria-pressed', String(favorite));
-        button.textContent = favorite ? '♥' : '♡';
-        favorites = favorite
-          ? [...new Set([...favorites, productId])]
-          : favorites.filter(id => id !== productId);
-        save(favoritesKey, favorites);
-        showToast(favorite ? 'Añadido a tus favoritos.' : 'Eliminado de tus favoritos.');
-      });
-    });
-
     productGrid?.addEventListener('click', event => {
       const target = event.target as HTMLElement;
-      const favoriteButton = target.closest<HTMLButtonElement>('.favorite-button');
       const card = target.closest<HTMLElement>('.catalog-card');
       if (!card) return;
-
-      if (favoriteButton) {
-        const productId = card.dataset['id'] || '';
-        const isFavorite = !favorites.includes(productId);
-        favorites = isFavorite
-          ? [...favorites, productId]
-          : favorites.filter(id => id !== productId);
-        favoriteButton.setAttribute('aria-pressed', String(isFavorite));
-        favoriteButton.textContent = isFavorite ? '♥' : '♡';
-        save(favoritesKey, favorites);
-        showToast(isFavorite ? 'Añadido a tus favoritos.' : 'Eliminado de tus favoritos.');
-        return;
-      }
 
       const addButton = target.closest<HTMLButtonElement>('.add-to-cart');
       if (!addButton || addButton.disabled) return;
@@ -462,7 +428,7 @@ export class Catalogo implements AfterViewInit, OnDestroy {
         return;
       }
       if (existing) existing.quantity += 1;
-      else items.push({ id, name, price, quantity: 1 });
+      else items.push({ id, name, price, quantity: 1, image: card.dataset['image'] || '' });
       save(cartKey, items);
       renderCart();
       showToast(`${name} se añadió a tu bolsa.`);

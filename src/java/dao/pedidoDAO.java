@@ -90,6 +90,25 @@ public class pedidoDAO {
         return null;
     }
 
+    public boolean perteneceACliente(int idPedido, int idCliente) throws SQLException {
+        String sql = "SELECT 1 FROM pedido WHERE id_pedido = ? AND id_cliente = ?";
+
+        try (Connection con = conexion.conectar()) {
+            if (con == null) {
+                throw new SQLException("No se pudo conectar a la base de datos.");
+            }
+
+            try (PreparedStatement ps = con.prepareStatement(sql)) {
+                ps.setInt(1, idPedido);
+                ps.setInt(2, idCliente);
+
+                try (ResultSet rs = ps.executeQuery()) {
+                    return rs.next();
+                }
+            }
+        }
+    }
+
     // ACTUALIZAR PEDIDO
     public boolean actualizar(pedido objeto) {
         String sql = "UPDATE pedido SET id_cliente = ?, "

@@ -36,7 +36,6 @@
 .catalog-card .product-info h2 { margin: 0 0 8px; font: 400 clamp(17px, 2vw, 22px)/1.2 var(--serif); }
 .catalog-card .product-info p { color: var(--muted); font: 10px var(--sans); }
 .catalog-card .product-info strong { padding-top: 20px; font-size: 14px; }
-.catalog-card .favorite-button { width: 40px; height: 40px; font-size: 25px; }
 .catalog-card .product-badge { top: 16px; left: 16px; padding: 8px 10px; }
 .catalog-card .add-to-cart { margin-top: 2px; }
 .no-results { padding: 42px 12px; color: var(--muted); font: 400 20px var(--serif); text-align: center; }
@@ -71,7 +70,6 @@
   .catalog-card .product-info h2 { font-size: 15px; }
   .catalog-card .product-info p { font-size: 9px; }
   .catalog-card .product-info strong { padding-top: 10px; font-size: 11px; }
-  .catalog-card .favorite-button { top: 7px; right: 7px; width: 31px; height: 31px; font-size: 21px; }
   .catalog-card .product-badge { top: 8px; left: 8px; padding: 6px; font-size: 7px; }
   .catalog-footer { align-items: flex-start; flex-direction: column; }
 }

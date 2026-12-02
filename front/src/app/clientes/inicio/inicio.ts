@@ -7,6 +7,7 @@ interface CartItem {
   name: string;
   price: number;
   quantity: number;
+  image?: string;
 }
 
 @Component({
@@ -91,15 +92,6 @@ export class Inicio implements AfterViewInit, OnDestroy {
     };
 
     let items: CartItem[] = loadCart();
-    let favorites = new Set<string>();
-    try {
-      const savedFavorites: unknown = JSON.parse(localStorage.getItem('aurum-favorites') || '[]');
-      if (Array.isArray(savedFavorites)) {
-        favorites = new Set(savedFavorites.filter((id): id is string => typeof id === 'string'));
-      }
-    } catch (error) {
-      console.error('No se pudieron recuperar los favoritos.', error);
-    }
 
     const showToast = (message: string) => {
       if (!toast) return;
@@ -199,6 +191,10 @@ export class Inicio implements AfterViewInit, OnDestroy {
       items.forEach(item => {
         const row = document.createElement('article');
         row.className = 'cart-item';
+        const image = document.createElement('img');
+        image.src = item.image ||
+          'https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=160&q=85';
+        image.alt = item.name;
         row.innerHTML = `
           <div>
             <h3>${escapeHTML(item.name)}</h3>
@@ -212,6 +208,7 @@ export class Inicio implements AfterViewInit, OnDestroy {
           </div>
           <strong class="cart-item-total">${money.format(item.price * item.quantity)}</strong>
         `;
+        row.prepend(image);
         cartItemsElement.append(row);
       });
     };
@@ -233,30 +230,13 @@ export class Inicio implements AfterViewInit, OnDestroy {
       const card = target.closest<HTMLElement>('.product-card');
       if (!card) return;
 
-      const favoriteButton = target.closest<HTMLButtonElement>('.favorite-button');
-      if (favoriteButton) {
-        const id = card.dataset['id'] || '';
-        const isFavorite = !favorites.has(id);
-        if (isFavorite) favorites.add(id);
-        else favorites.delete(id);
-        favoriteButton.setAttribute('aria-pressed', String(isFavorite));
-        favoriteButton.textContent = isFavorite ? '♥' : '♡';
-        try {
-          localStorage.setItem('aurum-favorites', JSON.stringify([...favorites]));
-        } catch (error) {
-          console.error('No se pudieron guardar los favoritos.', error);
-          showToast('No se pudieron guardar los favoritos en este dispositivo.');
-        }
-        showToast(isFavorite ? 'Añadido a tus favoritos.' : 'Eliminado de tus favoritos.');
-        return;
-      }
-
       const button = target.closest<HTMLButtonElement>('.add-to-cart');
       if (!button || button.disabled) return;
       const product = {
         id: button.dataset['id'] || '',
         name: button.dataset['name'] || '',
-        price: Number(button.dataset['price'] || 0)
+        price: Number(button.dataset['price'] || 0),
+        image: button.dataset['image'] || card.querySelector<HTMLImageElement>('.product-image img')?.src || ''
       };
       const existing = items.find(item => item.id === product.id);
       const stock = Number(button.dataset['stock'] || 0);
@@ -374,7 +354,7 @@ export class Inicio implements AfterViewInit, OnDestroy {
           if (catalogStatus) catalogStatus.textContent = 'No se encontró el espacio para mostrar los productos.';
           return;
         }
-        const cards = products.map(product => this.createProductCard(product, productTemplate, favorites));
+        const cards = products.map(product => this.createProductCard(product, productTemplate));
         productGrid.replaceChildren(...cards);
         if (catalogStatus) catalogStatus.textContent = products.length ? '' : 'No hay productos disponibles.';
         renderCart();
@@ -411,8 +391,7 @@ export class Inicio implements AfterViewInit, OnDestroy {
 
   private createProductCard(
     product: ProductoCliente,
-    template: HTMLElement,
-    favorites: Set<string>
+    template: HTMLElement
   ): HTMLElement {
     const card = template.cloneNode(true) as HTMLElement;
     card.dataset['id'] = product.id;
@@ -462,18 +441,12 @@ export class Inicio implements AfterViewInit, OnDestroy {
 
     const badge = card.querySelector<HTMLElement>('.product-badge');
     if (badge) badge.hidden = true;
-    const favorite = card.querySelector<HTMLButtonElement>('.favorite-button');
-    if (favorite) {
-      const isFavorite = favorites.has(product.id);
-      favorite.setAttribute('aria-pressed', String(isFavorite));
-      favorite.textContent = isFavorite ? '♥' : '♡';
-      favorite.setAttribute('aria-label', `${isFavorite ? 'Quitar' : 'Añadir'} ${product.nombre} a favoritos`);
-    }
     const addButton = card.querySelector<HTMLButtonElement>('.add-to-cart');
     if (addButton) {
       addButton.dataset['id'] = product.id;
       addButton.dataset['name'] = product.nombre;
       addButton.dataset['price'] = String(product.precio);
+      addButton.dataset['image'] = product.imagen;
       addButton.dataset['stock'] = String(product.stock);
       addButton.textContent = product.stock > 0 ? 'Agregar' : 'Agotado';
       addButton.disabled = product.stock <= 0;

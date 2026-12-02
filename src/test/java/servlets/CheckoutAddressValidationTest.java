@@ -40,6 +40,23 @@ class CheckoutAddressValidationTest {
     }
 
     @Test
+    void rejectsNumbersInTheCity() throws Exception {
+        JsonNode address = mapper.readTree(validAddress(
+                "01234", "Ciudad 2", "Ciudad de México", "Centro 2"));
+
+        assertTrue(servlet.validarDireccion(address).contains("ciudad"));
+    }
+
+    @Test
+    void rejectsUnsupportedStreetCharacters() throws Exception {
+        JsonNode address = mapper.readTree(validAddress(
+                "01234", "Ciudad de México", "Ciudad de México", "Centro 2")
+                .replace("Avenida Central", "Calle @"));
+
+        assertTrue(servlet.validarDireccion(address).contains("calle"));
+    }
+
+    @Test
     void rejectsSymbolsInTheNeighborhood() throws Exception {
         JsonNode address = mapper.readTree(validAddress("01234", "Ciudad de México", "Centro @"));
 
@@ -47,10 +64,14 @@ class CheckoutAddressValidationTest {
     }
 
     private String validAddress(String postalCode, String state, String neighborhood) {
+        return validAddress(postalCode, "Ciudad de México", state, neighborhood);
+    }
+
+    private String validAddress(String postalCode, String city, String state, String neighborhood) {
         return String.format(
                 "{\"calle\":\"Avenida Central\",\"numero\":\"10\","
                         + "\"colonia\":\"%s\",\"cp\":\"%s\","
-                        + "\"ciudad\":\"Ciudad de México\",\"estado\":\"%s\"}",
-                neighborhood, postalCode, state);
+                        + "\"ciudad\":\"%s\",\"estado\":\"%s\"}",
+                neighborhood, postalCode, city, state);
     }
 }

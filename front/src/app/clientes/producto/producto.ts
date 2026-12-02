@@ -22,6 +22,7 @@ interface CartItem {
   name: string;
   price: number;
   quantity: number;
+  image?: string;
   variant?: string;
   engraving?: string;
 }
@@ -259,6 +260,7 @@ export class Producto implements OnInit, AfterViewInit {
           name: product.name,
           price: product.amount,
           quantity: this.quantity,
+          image: product.image,
           variant: this.selectedOption,
           ...(engraving ? { engraving } : {})
         });

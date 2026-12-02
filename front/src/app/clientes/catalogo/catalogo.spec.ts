@@ -12,6 +12,7 @@ describe('Catalogo', () => {
 
   beforeEach(async () => {
     window.history.replaceState({}, '', '/');
+    localStorage.setItem('aurum-cart', '[]');
     catalogRequests = 0;
     catalogSource = new Subject<ProductoCliente[]>();
     await TestBed.configureTestingModule({
@@ -82,5 +83,33 @@ describe('Catalogo', () => {
         returnUrl: '/catalogo?categoria=anillos#productos'
       }
     });
+  });
+
+  it('adds the selected catalog product with its own image to the cart', () => {
+    const product: ProductoCliente = {
+      id: '9',
+      nombre: 'Anillo de plata',
+      categoria: 'Anillos',
+      descripcion: 'Plata esterlina',
+      precio: 1250,
+      peso: 4.5,
+      material: 'Plata',
+      imagen: 'https://example.test/silver-ring.jpg',
+      stock: 3
+    };
+    catalogSource.next([product]);
+
+    const addButton = fixture.nativeElement.querySelector('.catalog-card .add-to-cart') as HTMLButtonElement;
+    addButton.click();
+
+    expect(JSON.parse(localStorage.getItem('aurum-cart') || '[]')).toEqual([
+      expect.objectContaining({
+        id: '9',
+        name: 'Anillo de plata',
+        price: 1250,
+        quantity: 1,
+        image: 'https://example.test/silver-ring.jpg'
+      })
+    ]);
   });
 });

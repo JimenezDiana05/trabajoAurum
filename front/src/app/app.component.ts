@@ -169,6 +169,11 @@ export class AppComponent {
   @HostListener('window:storage', ['$event'])
   onStorage(event: StorageEvent): void {
     if (event.key === AUTH_ROLE_STORAGE_KEY && event.newValue === null) {
+      try {
+        sessionStorage.removeItem(AUTH_ROLE_STORAGE_KEY);
+      } catch (error) {
+        console.error('No se pudo limpiar el rol de la sesión en esta pestaña.', error);
+      }
       void this.router.navigateByUrl('/login');
     }
   }

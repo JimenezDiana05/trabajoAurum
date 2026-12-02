@@ -31,7 +31,10 @@ export function storedAuthRole(): AuthRole | null {
   if (typeof window === 'undefined') return null;
 
   try {
-    return normalizeAuthRole(sessionStorage.getItem(AUTH_ROLE_STORAGE_KEY));
+    return normalizeAuthRole(
+      localStorage.getItem(AUTH_ROLE_STORAGE_KEY) ??
+      sessionStorage.getItem(AUTH_ROLE_STORAGE_KEY)
+    );
   } catch (error) {
     console.error('No se pudo leer el rol de la sesión.', error);
     return null;

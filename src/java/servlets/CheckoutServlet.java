@@ -224,8 +224,9 @@ public class CheckoutServlet extends HttpServlet {
     }
 
     String validarDireccion(JsonNode address) {
-        if (value(address, "calle").length() < 2) {
-            return "La calle debe tener al menos dos caracteres.";
+        String calle = value(address, "calle");
+        if (calle.length() < 2 || !calle.matches("[\\p{L}\\p{N} .,'#/-]+")) {
+            return "La calle debe tener al menos dos caracteres y solo puede contener letras, números y signos comunes.";
         }
         String colonia = value(address, "colonia");
         if (colonia.length() < 2 || !colonia.matches("[\\p{L}\\p{N} .'-]+")) {
@@ -234,8 +235,9 @@ public class CheckoutServlet extends HttpServlet {
         if (!value(address, "cp").matches("[0-9]{5}")) {
             return "El código postal debe contener cinco números.";
         }
-        if (value(address, "ciudad").length() < 2) {
-            return "La ciudad debe tener al menos dos caracteres.";
+        String ciudad = value(address, "ciudad");
+        if (ciudad.length() < 2 || !ciudad.matches("[\\p{L} .'-]+")) {
+            return "La ciudad solo puede contener letras, espacios, puntos y guiones.";
         }
         String estado = value(address, "estado");
         if (estado.length() < 2 || !estado.matches("[\\p{L} .'-]+")) {

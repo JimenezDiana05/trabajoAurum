@@ -29,7 +29,7 @@
         <p class="section-number">02</p><h2>Dirección de envío</h2>
         <div class="checkout-grid">
           <label class="wide"><span>Calle</span>
-            <input name="calle" autocomplete="address-line1" minlength="2" aria-describedby="error-calle" required>
+            <input name="calle" autocomplete="address-line1" minlength="2" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 .,'#/-]+" aria-describedby="error-calle" required>
             <small class="field-error" id="error-calle" hidden></small>
           </label>
           <label><span>Número (opcional)</span><input name="numero" autocomplete="address-line2"></label>
@@ -42,7 +42,7 @@
             <small class="field-error" id="error-cp" hidden></small>
           </label>
           <label><span>Ciudad</span>
-            <input name="ciudad" minlength="2" autocomplete="address-level2" aria-describedby="error-ciudad" required>
+            <input name="ciudad" minlength="2" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ .'-]+" autocomplete="address-level2" aria-describedby="error-ciudad" required>
             <small class="field-error" id="error-ciudad" hidden></small>
           </label>
           <label><span>Estado</span>
@@ -53,11 +53,19 @@
         </div>
       </section>
       <section class="checkout-section">
-        <p class="section-number">03</p><h2>Confirmación</h2>
-        <p>Al confirmar, se registrará tu pedido y el pago quedará pendiente. No ingreses datos de tarjeta: todavía no hay una pasarela de pago conectada.</p>
+        <p class="section-number">03</p><h2>Confirmación del pago</h2>
+        <div class="checkout-grid">
+          <label class="wide"><span>Tipo de confirmación</span>
+            <select name="tipo_pago" required>
+              <option value="Confirmación manual">Confirmación manual (sin cargo real)</option>
+            </select>
+          </label>
+          <p class="wide payment-disclaimer">Esta opción registra manualmente la confirmación en tu pedido. No procesa cobros ni solicita datos de tarjeta.</p>
+        </div>
       </section>
       <p class="checkout-status" role="status" aria-live="polite"></p>
-      <button class="place-order" type="submit">Crear pedido</button>
+      <button class="place-order" type="submit">Crear pedido y confirmar pago</button>
+      <a class="orders-link" routerLink="/pedidos">Ir a mis pedidos</a>
     </form>
     <aside class="checkout-summary">
       <p class="eyebrow">Resumen</p><h2>Tu pedido</h2>

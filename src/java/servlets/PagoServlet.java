@@ -13,8 +13,10 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
@@ -150,12 +152,30 @@ public class PagoServlet extends HttpServlet {
 
         try {
             pago p = mapper.readValue(request.getInputStream(), pago.class);
+            HttpSession session = request.getSession(false);
+            Object clientValue = session == null ? null : session.getAttribute("id_cliente");
+            if (!(clientValue instanceof Number) || ((Number) clientValue).intValue() <= 0) {
+                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                mapper.writeValue(response.getWriter(),
+                        Map.of("mensaje", "Inicia sesión para confirmar el pago."));
+                return;
+            }
+            if (p == null || p.getId_pedido() <= 0) {
+                response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                mapper.writeValue(response.getWriter(),
+                        Map.of("mensaje", "Debes proporcionar un ID de pedido válido."));
+                return;
+            }
+            if (!pedidoDao.perteneceACliente(p.getId_pedido(), ((Number) clientValue).intValue())) {
+                response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+                mapper.writeValue(response.getWriter(),
+                        Map.of("mensaje", "No se encontró el pedido en tu cuenta."));
+                return;
+            }
 
-            System.out.println("PASO 1: POST recibido");
+            p.setFecha_pago(LocalDateTime.now());
 
             String error = validarPago(p, 0);
-
-            System.out.println("PASO 2: Validación terminada");
 
             if (error != null) {
                 response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
@@ -163,8 +183,6 @@ public class PagoServlet extends HttpServlet {
                         Map.of("mensaje", error));
                 return;
             }
-
-            System.out.println("PASO 3: Intentando insertar pago");
 
             if (dao.insertar(p)) {
                 response.setStatus(HttpServletResponse.SC_CREATED);
@@ -183,9 +201,7 @@ public class PagoServlet extends HttpServlet {
                     Map.of("mensaje", "No se pudo validar el pago."));
 
         } catch (Exception e) {
-            e.printStackTrace();
-
-            System.out.println("ERROR EN POST PAGO: " + e.getMessage());
+            System.err.println("Error al registrar el pago: " + e.getMessage());
 
             response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             mapper.writeValue(response.getWriter(),

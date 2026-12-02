@@ -35,7 +35,14 @@ describe('authRoleFromResponse', () => {
 });
 
 describe('storedAuthRole', () => {
-  it('reads the role from session storage', () => {
+  it('reads the shared role from local storage', () => {
+    sessionStorage.setItem(AUTH_ROLE_STORAGE_KEY, 'Administrador');
+    localStorage.setItem(AUTH_ROLE_STORAGE_KEY, 'Cliente');
+
+    expect(storedAuthRole()).toBe('Cliente');
+  });
+
+  it('falls back to the current tab role for existing sessions', () => {
     sessionStorage.setItem(AUTH_ROLE_STORAGE_KEY, 'Cliente');
 
     expect(storedAuthRole()).toBe('Cliente');
