@@ -315,6 +315,11 @@ export class ApiService {
       cambios
     );
 
+  eliminarProducto = (id: string) =>
+    this.http.delete<{ mensaje: string }>(
+      `${this.url}/productos?id=${encodeURIComponent(id)}`
+    );
+
   ventas = () => forkJoin({
     pedidos: this.consultaOpcional(
       this.http.get<Array<{

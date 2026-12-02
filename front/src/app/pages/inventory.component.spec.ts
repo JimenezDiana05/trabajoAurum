@@ -13,6 +13,8 @@ describe('InventoryComponent', () => {
   let productosApi: Producto[];
   let errorCrearProducto: unknown;
   let errorActualizarProducto: unknown;
+  let productoEliminado: string | undefined;
+  let errorEliminarProducto: unknown;
 
   const categorias: CategoriaApi[] = [
     { id_categoria: 1, nombre: 'Anillos', descripcion: '' },
@@ -27,6 +29,8 @@ describe('InventoryComponent', () => {
     productosApi = [];
     errorCrearProducto = undefined;
     errorActualizarProducto = undefined;
+    productoEliminado = undefined;
+    errorEliminarProducto = undefined;
     await TestBed.configureTestingModule({
       imports: [InventoryComponent],
       providers: [{
@@ -47,6 +51,12 @@ describe('InventoryComponent', () => {
               ? { ...producto, ...cambios }
               : producto);
             return of({ mensaje: 'Producto actualizado correctamente.' });
+          },
+          eliminarProducto: (id: string) => {
+            productoEliminado = id;
+            if (errorEliminarProducto) return throwError(() => errorEliminarProducto);
+            productosApi = productosApi.filter(producto => producto.idProducto !== id);
+            return of({ mensaje: 'Producto eliminado correctamente.' });
           }
         }
       }]
@@ -136,6 +146,47 @@ describe('InventoryComponent', () => {
     });
     expect(componente.productoEditando()).toBeNull();
     expect(componente.mensajeEdicion()).toBe('Producto actualizado correctamente.');
+  });
+
+  it('shows edit and delete icons and only deletes after confirmation', async () => {
+    const producto: Producto = {
+      idProducto: '17',
+      nombre: 'Anillo de plata',
+      categoria: 'Anillos',
+      descripcion: 'Anillo de plata esterlina',
+      precio: 1250,
+      peso: 4.5,
+      material: 'Plata',
+      stock: 3
+    };
+    productosApi = [producto];
+    componente.cargarProductos();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const editButton = fixture.nativeElement.querySelector(
+      '[aria-label="Editar precio y existencias de Anillo de plata"]'
+    ) as HTMLButtonElement;
+    const deleteButton = fixture.nativeElement.querySelector(
+      '[aria-label="Eliminar producto Anillo de plata"]'
+    ) as HTMLButtonElement;
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+
+    expect(editButton.querySelector('svg')).not.toBeNull();
+    expect(deleteButton.querySelector('svg')).not.toBeNull();
+
+    deleteButton.click();
+    expect(productoEliminado).toBeUndefined();
+
+    confirm.mockReturnValue(true);
+    deleteButton.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(confirm).toHaveBeenLastCalledWith('¿Eliminar el producto "Anillo de plata"?');
+    expect(productoEliminado).toBe('17');
+    expect(componente.productos()).toEqual([]);
+    expect(componente.mensajeEdicion()).toBe('Producto eliminado correctamente.');
   });
 
   it('does not send null price or stock when editing', async () => {

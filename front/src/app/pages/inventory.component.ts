@@ -148,8 +148,25 @@ import {
               <td>{{p.categoria}}</td><td class="description">{{p.descripcion}}</td>
               <td>{{p.precio | currency:'MXN':'symbol-narrow':'1.0-0'}}</td><td>{{p.peso}} g</td>
               <td>{{p.material}}</td><td>{{p.stock}}</td>
-              <td><button type="button" class="btn secondary" (click)="editar(p)"
-                [disabled]="guardandoEdicion()" [attr.aria-label]="'Editar precio y existencias de ' + p.nombre">Editar</button></td></tr>
+              <td><div class="action-buttons">
+                <button type="button" class="btn secondary icon-button" (click)="editar(p)"
+                  [disabled]="guardandoEdicion() || eliminandoProducto() !== null"
+                  [attr.aria-label]="'Editar precio y existencias de ' + p.nombre"
+                  [title]="'Editar precio y existencias de ' + p.nombre">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"></path>
+                  </svg>
+                </button>
+                <button type="button" class="btn secondary icon-button" (click)="eliminar(p)"
+                  [disabled]="guardandoEdicion() || eliminandoProducto() !== null"
+                  [attr.aria-label]="'Eliminar producto ' + p.nombre"
+                  [title]="'Eliminar producto ' + p.nombre">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M3 6h18"></path><path d="M8 6V4h8v2"></path>
+                    <path d="m19 6-1 14H6L5 6"></path><path d="M10 11v5M14 11v5"></path>
+                  </svg>
+                </button>
+              </div></td></tr>
             @if (productoEditando() === p.idProducto) {
               <tr class="edit-row"><td colspan="9">
                 <form #editForm="ngForm" class="edit-form" (ngSubmit)="guardarEdicion(p, editForm)">
@@ -204,6 +221,9 @@ import {
     .edit-form label{display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--ink)}
     .edit-form input{box-sizing:border-box;width:100%;padding:12px;border:1px solid var(--line);border-radius:0;background:#fff;color:var(--ink);font:inherit}
     .edit-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px}
+    .action-buttons{display:flex;align-items:center;gap:8px}
+    .btn.icon-button{display:inline-grid;place-items:center;width:42px;height:42px;padding:0}
+    .icon-button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
     .form-actions{justify-content:flex-end;margin-top:22px}
     .form-message,.table-message{margin:16px 0;color:var(--gold)}
     .form-message.is-error,.table-message.is-error{color:#a42d26}
@@ -255,6 +275,7 @@ export class InventoryComponent {
   readonly formularioVisible = signal(false);
   readonly guardando = signal(false);
   readonly guardandoEdicion = signal(false);
+  readonly eliminandoProducto = signal<string | null>(null);
   readonly cargando = signal(true);
   readonly cargandoCategorias = signal(true);
   readonly errorCarga = signal('');
@@ -405,11 +426,33 @@ export class InventoryComponent {
   }
 
   editar(producto: Producto): void {
-    if (this.guardandoEdicion()) return;
+    if (this.guardandoEdicion() || this.eliminandoProducto() !== null) return;
     this.productoEditando.set(producto.idProducto);
     this.edicionProducto = { precio: producto.precio, stock: producto.stock };
     this.mensajeEdicion.set('');
     this.mensajeEdicionEsError.set(false);
+  }
+
+  eliminar(producto: Producto): void {
+    if (this.guardandoEdicion() || this.eliminandoProducto() !== null) return;
+    if (!window.confirm(`¿Eliminar el producto "${producto.nombre}"?`)) return;
+
+    this.eliminandoProducto.set(producto.idProducto);
+    this.mensajeEdicion.set('');
+    this.mensajeEdicionEsError.set(false);
+    this.api.eliminarProducto(producto.idProducto).subscribe({
+      next: response => {
+        this.eliminandoProducto.set(null);
+        this.mensajeEdicion.set(response.mensaje);
+        this.mensajeEdicionEsError.set(false);
+        this.cargarProductos();
+      },
+      error: error => {
+        this.eliminandoProducto.set(null);
+        this.mensajeEdicion.set(mensajeErrorApi(error, 'No se pudo eliminar el producto.'));
+        this.mensajeEdicionEsError.set(true);
+      }
+    });
   }
 
   cancelarEdicion(): void {

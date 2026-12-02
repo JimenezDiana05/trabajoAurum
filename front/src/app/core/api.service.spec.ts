@@ -77,6 +77,17 @@ describe('ApiService', () => {
     expect(response?.mensaje).toBe('Producto actualizado correctamente.');
   });
 
+  it('deletes a product by ID', () => {
+    let response: { mensaje: string } | undefined;
+    api.eliminarProducto('17').subscribe(value => response = value);
+
+    const request = http.expectOne('/api/productos?id=17');
+    expect(request.request.method).toBe('DELETE');
+    request.flush({ mensaje: 'Producto eliminado correctamente.' });
+
+    expect(response?.mensaje).toBe('Producto eliminado correctamente.');
+  });
+
   it('loads all orders, normalizes Java date arrays, and uses each order total', () => {
     let result: ResultadoVentasAdmin | undefined;
     api.ventas().subscribe(value => result = value);
