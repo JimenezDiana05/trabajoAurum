@@ -18,6 +18,7 @@ import java.util.Set;
 public class CorsFilter implements Filter {
     private static final Set<String> ALLOWED_ORIGINS = Set.of(
             "https://trabajoaurum.pages.dev",
+            "https://trabajoaurum.didierperalta09.workers.dev",
             "http://localhost:4200",
             "http://127.0.0.1:4200");
 
