@@ -53,18 +53,29 @@
         </div>
       </section>
       <section class="checkout-section">
-        <p class="section-number">03</p><h2>Confirmación del pago</h2>
+        <p class="section-number">03</p><h2>Pago con tarjeta</h2>
         <div class="checkout-grid">
-          <label class="wide"><span>Tipo de confirmación</span>
-            <select name="tipo_pago" required>
-              <option value="Confirmación manual">Confirmación manual (sin cargo real)</option>
-            </select>
+          <label class="wide"><span>Nombre del titular</span>
+            <input name="cardholder" autocomplete="off" maxlength="80" aria-describedby="error-cardholder" required>
+            <small class="field-error" id="error-cardholder" hidden></small>
           </label>
-          <p class="wide payment-disclaimer">Esta opción registra manualmente la confirmación en tu pedido. No procesa cobros ni solicita datos de tarjeta.</p>
+          <label class="wide"><span>Número de tarjeta</span>
+            <input name="cardNumber" type="text" inputmode="numeric" autocomplete="off" maxlength="23" placeholder="0000 0000 0000 0000" aria-describedby="error-cardNumber" required>
+            <small class="field-error" id="error-cardNumber" hidden></small>
+          </label>
+          <label><span>Vigencia (MM/AA)</span>
+            <input name="cardExpiry" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="MM/AA" aria-describedby="error-cardExpiry" required>
+            <small class="field-error" id="error-cardExpiry" hidden></small>
+          </label>
+          <label><span>Código de seguridad</span>
+            <input name="cardCvc" type="password" inputmode="numeric" autocomplete="off" maxlength="4" aria-describedby="error-cardCvc" required>
+            <small class="field-error" id="error-cardCvc" hidden></small>
+          </label>
+          <p class="wide payment-disclaimer">Modo de demostración: estos campos se validan en tu navegador, no se envían ni guardan y no se realiza ningún cargo. No ingreses una tarjeta real.</p>
         </div>
       </section>
       <p class="checkout-status" role="status" aria-live="polite"></p>
-      <button class="place-order" type="submit">Crear pedido y confirmar pago</button>
+      <button class="place-order" type="submit">Crear pedido y confirmar pago demo</button>
       <a class="orders-link" routerLink="/pedidos">Ir a mis pedidos</a>
     </form>
     <aside class="checkout-summary">

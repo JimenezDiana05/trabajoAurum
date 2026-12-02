@@ -46,6 +46,62 @@ const addressRules: Array<{
   }
 ];
 
+type CardField = 'cardholder' | 'cardNumber' | 'cardExpiry' | 'cardCvc';
+
+const isValidCardNumber = (value: string): boolean => {
+  if (!/^[0-9 -]+$/.test(value.trim())) return false;
+  const digits = value.replace(/[ -]/g, '');
+  if (!/^\d{13,19}$/.test(digits)) return false;
+
+  let sum = 0;
+  let doubleDigit = false;
+  for (let index = digits.length - 1; index >= 0; index -= 1) {
+    let digit = Number(digits[index]);
+    if (doubleDigit) {
+      digit *= 2;
+      if (digit > 9) digit -= 9;
+    }
+    sum += digit;
+    doubleDigit = !doubleDigit;
+  }
+  return sum % 10 === 0;
+};
+
+const paymentRules: Array<{
+  name: CardField;
+  validate: (value: string) => boolean;
+  message: string;
+}> = [
+  {
+    name: 'cardholder',
+    validate: value => value.trim().length >= 3 && /^[\p{L} .'-]+$/u.test(value.trim()),
+    message: 'Escribe el nombre del titular usando solo letras y espacios.'
+  },
+  {
+    name: 'cardNumber',
+    validate: isValidCardNumber,
+    message: 'Escribe un número de tarjeta válido de 13 a 19 dígitos.'
+  },
+  {
+    name: 'cardExpiry',
+    validate: value => {
+      const match = /^(0[1-9]|1[0-2])\/([0-9]{2})$/.exec(value.trim());
+      if (!match) return false;
+      const expiryYear = 2000 + Number(match[2]);
+      const currentDate = new Date();
+      return expiryYear > currentDate.getFullYear() ||
+        expiryYear === currentDate.getFullYear() &&
+        Number(match[1]) >= currentDate.getMonth() + 1;
+    },
+    message: 'Escribe una vigencia futura con formato MM/AA.'
+  },
+  {
+    name: 'cardCvc',
+    validate: value => /^[0-9]{3,4}$/.test(value.trim()),
+    message: 'El código de seguridad debe tener 3 o 4 números.'
+  }
+];
+
 @Component({
   selector: 'app-detalle-pedido',
   standalone: true,
@@ -58,6 +114,7 @@ export class DetallePedido implements AfterViewInit {
   private readonly router = inject(Router);
   private readonly api = inject(ApiService);
   private readonly camposTocados = new Set<AddressField>();
+  private readonly camposTarjetaTocados = new Set<CardField>();
   private orderId: number | null = null;
   private orderTotal = 0;
 
@@ -79,6 +136,20 @@ export class DetallePedido implements AfterViewInit {
         });
         field.addEventListener('input', () => {
           if (this.camposTocados.has(rule.name)) this.validarCampo(form, rule);
+        });
+      }
+
+      for (const rule of paymentRules) {
+        const field = form.elements.namedItem(rule.name);
+        if (!(field instanceof HTMLInputElement)) continue;
+        field.addEventListener('blur', () => {
+          this.camposTarjetaTocados.add(rule.name);
+          this.validarCampoTarjeta(form, rule);
+        });
+        field.addEventListener('input', () => {
+          if (this.camposTarjetaTocados.has(rule.name)) {
+            this.validarCampoTarjeta(form, rule);
+          }
         });
       }
     }
@@ -160,8 +231,11 @@ export class DetallePedido implements AfterViewInit {
 
     form?.addEventListener('submit', event => {
       event.preventDefault();
-      const data = new FormData(form);
-      const paymentType = String(data.get('tipo_pago') || '');
+      const paymentType = 'Tarjeta de crédito (demo)';
+      const value = (name: string): string => {
+        const field = form.elements.namedItem(name);
+        return field instanceof HTMLInputElement ? field.value.trim() : '';
+      };
 
       if (this.orderId !== null) {
         this.confirmarPago(this.orderId, this.orderTotal, paymentType, status, submit);
@@ -178,17 +252,24 @@ export class DetallePedido implements AfterViewInit {
         return;
       }
 
+      if (!this.validarPago(form)) {
+        if (status) status.textContent = 'Corrige los campos de tarjeta marcados antes de continuar.';
+        form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+        return;
+      }
+
+      this.limpiarCamposTarjeta(form);
       if (submit) submit.disabled = true;
-      if (status) status.textContent = 'Registrando tu pedido…';
+      if (status) status.textContent = 'Registrando tu pedido de demostración…';
       this.api.crearPedido({
         direccion: {
-          calle: String(data.get('calle') || '').trim(),
-          numero: String(data.get('numero') || '').trim(),
-          colonia: String(data.get('colonia') || '').trim(),
-          cp: String(data.get('cp') || '').trim(),
-          ciudad: String(data.get('ciudad') || '').trim(),
-          estado: String(data.get('estado') || '').trim(),
-          referencias: String(data.get('referencias') || '').trim()
+          calle: value('calle'),
+          numero: value('numero'),
+          colonia: value('colonia'),
+          cp: value('cp'),
+          ciudad: value('ciudad'),
+          estado: value('estado'),
+          referencias: value('referencias')
         },
         items: items.map(item => ({
           id_producto: Number(item.id),
@@ -222,15 +303,15 @@ export class DetallePedido implements AfterViewInit {
     submit: HTMLButtonElement | null
   ): void {
     if (submit) submit.disabled = true;
-    if (status) status.textContent = `Pedido ${orderId} creado. Registrando la confirmación manual…`;
+    if (status) status.textContent = `Pedido ${orderId} creado. Registrando el pago de demostración…`;
 
     this.api.registrarPago({
       id_pedido: orderId,
       monto: total,
       tipo: type
     }).subscribe({
-      next: response => {
-        if (status) status.textContent = response.mensaje;
+      next: () => {
+        if (status) status.textContent = 'Pago de demostración registrado. No se realizó ningún cargo.';
         void this.router.navigate(['/pedidos']);
       },
       error: error => {
@@ -259,6 +340,31 @@ export class DetallePedido implements AfterViewInit {
     return valido;
   }
 
+  private validarPago(form: HTMLFormElement): boolean {
+    let valido = true;
+    for (const rule of paymentRules) {
+      this.camposTarjetaTocados.add(rule.name);
+      valido = this.validarCampoTarjeta(form, rule) && valido;
+    }
+    return valido;
+  }
+
+  private limpiarCamposTarjeta(form: HTMLFormElement): void {
+    for (const rule of paymentRules) {
+      const field = form.elements.namedItem(rule.name);
+      if (field instanceof HTMLInputElement) {
+        field.value = '';
+        field.removeAttribute('aria-invalid');
+      }
+      const error = form.querySelector<HTMLElement>(`#error-${rule.name}`);
+      if (error) {
+        error.textContent = '';
+        error.hidden = true;
+      }
+      this.camposTarjetaTocados.delete(rule.name);
+    }
+  }
+
   private validarCampo(
     form: HTMLFormElement,
     rule: (typeof addressRules)[number]
@@ -268,6 +374,24 @@ export class DetallePedido implements AfterViewInit {
     const error = form.querySelector<HTMLElement>(`#error-${rule.name}`);
     const fieldError = rule.validate(field.value.trim()) ? '' : rule.message;
     const mostrarError = this.camposTocados.has(rule.name);
+
+    field.setAttribute('aria-invalid', String(Boolean(fieldError && mostrarError)));
+    if (error) {
+      error.textContent = mostrarError ? fieldError : '';
+      error.hidden = !mostrarError || !fieldError;
+    }
+    return !fieldError;
+  }
+
+  private validarCampoTarjeta(
+    form: HTMLFormElement,
+    rule: (typeof paymentRules)[number]
+  ): boolean {
+    const field = form.elements.namedItem(rule.name);
+    if (!(field instanceof HTMLInputElement)) return false;
+    const error = form.querySelector<HTMLElement>(`#error-${rule.name}`);
+    const fieldError = rule.validate(field.value.trim()) ? '' : rule.message;
+    const mostrarError = this.camposTarjetaTocados.has(rule.name);
 
     field.setAttribute('aria-invalid', String(Boolean(fieldError && mostrarError)));
     if (error) {

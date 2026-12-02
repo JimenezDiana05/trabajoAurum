@@ -28,4 +28,9 @@ describe('Inicio', () => {
     expect(homeLink.textContent).toContain('Inicio');
     expect(homeLink.getAttribute('href')).toBe('/inicio-cliente#inicio');
   });
+
+  it('keeps the catalog loading status outside product cards', () => {
+    expect(fixture.nativeElement.querySelector('.product-grid .catalog-status')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.bestsellers > .catalog-status')).not.toBeNull();
+  });
 });

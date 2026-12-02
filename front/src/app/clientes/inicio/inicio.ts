@@ -62,6 +62,7 @@ export class Inicio implements AfterViewInit, OnDestroy {
     const productGrid = document.querySelector<HTMLElement>('.product-grid');
     const productTemplate = productGrid?.querySelector<HTMLElement>('.product-card')?.cloneNode(true) as HTMLElement | undefined;
     const catalogStatus = document.querySelector<HTMLElement>('.catalog-status');
+    const retryCatalog = document.querySelector<HTMLButtonElement>('.catalog-retry');
 
     if (!menu || !cart || !menuToggle || !cartItemsElement) return;
 
@@ -348,24 +349,40 @@ export class Inicio implements AfterViewInit, OnDestroy {
     document.querySelector('.hero')?.addEventListener('mouseenter', () => window.clearInterval(this.slideTimer));
     document.querySelector('.hero')?.addEventListener('mouseleave', restartSlideTimer);
 
-    this.api.catalogoCliente().subscribe({
-      next: products => {
-        if (!productGrid || !productTemplate) {
-          if (catalogStatus) catalogStatus.textContent = 'No se encontró el espacio para mostrar los productos.';
-          return;
-        }
-        const cards = products.map(product => this.createProductCard(product, productTemplate));
-        productGrid.replaceChildren(...cards);
-        if (catalogStatus) catalogStatus.textContent = products.length ? '' : 'No hay productos disponibles.';
-        renderCart();
-        this.restoreProductReturnScroll();
-      },
-      error: error => {
-        productGrid?.replaceChildren();
-        if (catalogStatus) catalogStatus.textContent =
-          mensajeErrorApi(error, 'No se pudo cargar el catálogo. Intenta nuevamente más tarde.');
+    const loadCatalog = () => {
+      if (!productGrid || !productTemplate) {
+        if (catalogStatus) catalogStatus.textContent = 'No se encontró el espacio para mostrar los productos.';
+        return;
       }
-    });
+
+      if (catalogStatus) catalogStatus.textContent = 'Cargando catálogo…';
+      if (retryCatalog) {
+        retryCatalog.hidden = true;
+        retryCatalog.disabled = true;
+      }
+
+      this.api.catalogoCliente().subscribe({
+        next: products => {
+          const cards = products.map(product => this.createProductCard(product, productTemplate));
+          productGrid.replaceChildren(...cards);
+          if (catalogStatus) catalogStatus.textContent = products.length ? '' : 'No hay productos disponibles.';
+          if (retryCatalog) retryCatalog.disabled = false;
+          renderCart();
+          this.restoreProductReturnScroll();
+        },
+        error: error => {
+          productGrid.replaceChildren();
+          if (catalogStatus) catalogStatus.textContent =
+            mensajeErrorApi(error, 'No se pudo cargar el catálogo. Intenta nuevamente más tarde.');
+          if (retryCatalog) {
+            retryCatalog.disabled = false;
+            retryCatalog.hidden = false;
+          }
+        }
+      });
+    };
+    retryCatalog?.addEventListener('click', loadCatalog);
+    loadCatalog();
     renderCart();
     restartSlideTimer();
   }

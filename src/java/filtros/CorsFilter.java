@@ -12,9 +12,14 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
+import java.util.Set;
 
 @WebFilter("/*")
 public class CorsFilter implements Filter {
+    private static final Set<String> ALLOWED_ORIGINS = Set.of(
+            "https://trabajoaurum.pages.dev",
+            "http://localhost:4200",
+            "http://127.0.0.1:4200");
 
     @Override
     public void init(FilterConfig filterConfig)
@@ -32,8 +37,9 @@ public class CorsFilter implements Filter {
 
         String origen = req.getHeader("Origin");
 
-        if ("https://trabajoaurum.pages.dev".equals(origen)) {
+        if (ALLOWED_ORIGINS.contains(origen)) {
             res.setHeader("Access-Control-Allow-Origin", origen);
+            res.setHeader("Access-Control-Allow-Credentials", "true");
         }
 
         res.setHeader("Vary", "Origin");

@@ -92,13 +92,14 @@
         <h2>Lo más vendido</h2>
         <p>Piezas elegidas una y otra vez, destinadas a convertirse<br class="desktop-break"> en parte de tu historia.</p>
       </div>
+      <p class="catalog-status" role="status" aria-live="polite">Cargando catálogo…</p>
+      <button class="catalog-retry" type="button" hidden>Volver a intentar</button>
       <div class="product-grid">
         <article class="product-card" data-product="eclat">
           <div class="product-image">
             <a routerLink="/producto" [queryParams]="{ id: 'eclat' }" [state]="{ returnUrl: '/#productos' }" aria-label="Ver Anillo Solitario Éclat"><img src="https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&amp;fit=crop&amp;w=800&amp;q=85" alt="Anillo solitario Éclat en oro" loading="lazy"></a>
             <span class="product-badge">N.º 1 de hoy</span>
           </div>
-          <p class="catalog-status" role="status" aria-live="polite">Cargando catálogo…</p>
           <div class="product-info">
             <div class="product-copy"><h3><a routerLink="/producto" [queryParams]="{ id: 'eclat' }" [state]="{ returnUrl: '/#productos' }">Anillo Solitario Éclat</a></h3><p>Oro 18K · Diamante lab</p><strong>$32,100</strong></div>
             <button type="button" class="add-to-cart" data-id="eclat" data-name="Anillo Solitario Éclat" data-price="32100">Agregar</button>
