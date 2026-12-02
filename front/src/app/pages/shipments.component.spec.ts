@@ -141,4 +141,59 @@ describe('ShipmentsComponent', () => {
       }
     });
   });
+
+  it('scrolls to shipment details and keeps the displayed status and guide current', () => {
+    const shipment: Envio = {
+      idEnvio: '32',
+      idPedido: '21',
+      tieneEnvio: true,
+      idDireccion: '9',
+      paqueteria: 'Aurum Express',
+      producto: 'Pedido 21',
+      ciudad: 'Dirección 9',
+      guia: 'GUIA-32',
+      fechaEnvio: '2026-12-02T10:00:00',
+      fechaEntrega: null,
+      estado: 'EN_TRANSITO'
+    };
+    const scrollIntoView = vi.fn();
+    const previousScroll = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView');
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+      configurable: true,
+      value: scrollIntoView
+    });
+
+    try {
+      envios = [shipment];
+      fixture.componentInstance.cargarEnvios();
+      fixture.detectChanges();
+
+      const buttons = fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>;
+      const detailsButton = Array.from(buttons)
+        .find(button => button.textContent?.includes('Ver detalles'));
+      if (!detailsButton) throw new Error('No se encontró el botón Ver detalles.');
+      detailsButton.click();
+      fixture.detectChanges();
+
+      const details = fixture.nativeElement.querySelector('#shipment-details') as HTMLElement;
+      expect(details.textContent).toContain('en transito');
+      expect(details.textContent).toContain('GUIA-32');
+      expect(details.textContent).toContain('Aurum Express');
+      expect(details.textContent).toContain('Calle 1, Centro, 12345, Ciudad, Estado');
+      expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+
+      envios = [{ ...shipment, estado: 'EN_REPARTO', guia: 'GUIA-32-ACTUALIZADA' }];
+      fixture.componentInstance.cargarEnvios();
+      fixture.detectChanges();
+
+      expect(details.textContent).toContain('en reparto');
+      expect(details.textContent).toContain('GUIA-32-ACTUALIZADA');
+    } finally {
+      if (previousScroll) {
+        Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', previousScroll);
+      } else {
+        Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
+      }
+    }
+  });
 });

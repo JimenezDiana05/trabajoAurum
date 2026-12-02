@@ -17,13 +17,17 @@ describe('Cloudflare API proxy', () => {
     const assetsFetch = vi.fn();
     const env: Env = { ASSETS: { fetch: assetsFetch } };
     const response = await worker.fetch(
-      new Request('https://trabajoaurum.pages.dev/api/productos?id=1'),
+      new Request('https://trabajoaurum.pages.dev/api/productos?id=1', {
+        headers: { Cookie: 'JSESSIONID=abc' }
+      }),
       env
     );
 
     expect(String(upstreamFetch.mock.calls[0][0])).toBe(
       'https://trabajoaurum.onrender.com/tranajo/api/productos?id=1'
     );
+    expect(new Headers(upstreamFetch.mock.calls[0][1]?.headers).get('cookie'))
+      .toBe('JSESSIONID=abc');
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual([{ id_producto: 1 }]);
     expect(assetsFetch).not.toHaveBeenCalled();

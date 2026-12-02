@@ -172,7 +172,7 @@ describe('DetallePedido', () => {
     const inputValues: Record<string, string> = {
       cardholder: 'Diana2 López!',
       cardNumber: '1234abcd567890123456',
-      cardExpiry: '05a/30',
+      cardExpiry: '0530',
       cardCvc: '12a3'
     };
 
@@ -213,6 +213,8 @@ describe('DetallePedido', () => {
     await fixture.whenStable();
 
     const form = fixture.nativeElement.querySelector('.checkout-form') as HTMLFormElement;
+    expect((form.querySelector('.place-order') as HTMLButtonElement).textContent?.trim())
+      .toBe('Confirmar pedido');
     const values: Record<string, string> = {
       calle: 'Calle 16 de Septiembre',
       numero: '',
@@ -238,7 +240,7 @@ describe('DetallePedido', () => {
     expect(registerPayment).toHaveBeenCalledWith({
       id_pedido: 42,
       monto: 2500,
-      tipo: 'Tarjeta de crédito (demo)'
+      tipo: 'Tarjeta de crédito'
     });
     expect(navigate).toHaveBeenCalledWith(['/pedidos']);
     expect(JSON.stringify(createOrder.mock.calls[0]?.[0])).not.toContain('0000000000000000');

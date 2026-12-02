@@ -1,5 +1,5 @@
-import { Component, inject, signal, computed } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { ChangeDetectorRef, Component, inject, signal, computed } from '@angular/core';
+import { DatePipe, DOCUMENT } from '@angular/common';
 import { ApiService, DireccionApi, Envio, EstadoEnvio, mensajeErrorApi } from '../core/api.service';
 
 @Component({
@@ -77,28 +77,39 @@ import { ApiService, DireccionApi, Envio, EstadoEnvio, mensajeErrorApi } from '.
       }
     }
     @if (detalleSeleccionado(); as envio) {
-      <section class="card shipment-details" role="dialog" aria-modal="true" aria-labelledby="shipment-details-title">
+      <section id="shipment-details" class="card shipment-details" tabindex="-1"
+        role="dialog" aria-modal="true" aria-labelledby="shipment-details-title">
         <div class="section-heading">
           <div><p class="eyebrow">Pedido {{envio.idPedido}}</p><h2 id="shipment-details-title">Detalle del envío</h2></div>
           <button class="btn" type="button" (click)="cerrarDetalles()">Cerrar</button>
         </div>
         @if (cargandoDetalle()) {
           <p role="status">Cargando dirección del cliente…</p>
-        } @else if (errorDetalle()) {
+        }
+        @if (errorDetalle()) {
           <p class="detail-error" role="alert">{{errorDetalle()}}</p>
-        } @else if (direccionDetalle(); as direccion) {
-          <div class="detail-grid">
-            <div><small>Estado del envío</small><strong>{{label(envio.estado)}}</strong></div>
-            <div><small>Paquetería</small><strong>{{envio.paqueteria}}</strong></div>
-            <div><small>Guía</small><strong>{{envio.guia}}</strong></div>
+        }
+        <div class="detail-grid">
+          <div><small>Estado del envío</small><strong>{{label(envio.estado)}}</strong></div>
+          <div><small>ID del envío</small><strong>{{envio.tieneEnvio ? envio.idEnvio : 'Pendiente'}}</strong></div>
+          <div><small>Paquetería</small><strong>{{envio.paqueteria}}</strong></div>
+          <div><small>Guía</small><strong>{{envio.guia}}</strong></div>
+          <div><small>Producto</small><strong>{{envio.producto}}</strong></div>
+          <div><small>Fecha de envío</small>
+            <strong>{{envio.fechaEnvio ? (envio.fechaEnvio | date:'d MMM y') : 'Pendiente'}}</strong>
+          </div>
+          <div><small>Fecha de entrega</small>
+            <strong>{{envio.fechaEntrega ? (envio.fechaEntrega | date:'d MMM y') : 'Pendiente'}}</strong>
+          </div>
+          @if (direccionDetalle(); as direccion) {
             <div><small>Dirección del cliente</small>
               <strong>{{direccion.calle}} {{direccion.numero}}, {{direccion.colonia}}, {{direccion.cp}}, {{direccion.ciudad}}, {{direccion.estado}}</strong>
             </div>
             @if (direccion.referencias) {
               <div><small>Referencias</small><strong>{{direccion.referencias}}</strong></div>
             }
-          </div>
-        }
+          }
+        </div>
       </section>
     }
   </div>`,
@@ -163,6 +174,8 @@ import { ApiService, DireccionApi, Envio, EstadoEnvio, mensajeErrorApi } from '.
 })
 export class ShipmentsComponent {
   private api = inject(ApiService);
+  private readonly document = inject(DOCUMENT);
+  private readonly changeDetector = inject(ChangeDetectorRef);
   tab = signal<'transito'|'entregados'>('transito'); envios = signal<Envio[]>([]);
   cargando = signal(true);
   errorCarga = signal('');
@@ -194,6 +207,13 @@ export class ShipmentsComponent {
     this.api.enviosAdministrativos().subscribe({
       next: resultado => {
         this.envios.set(resultado.envios);
+        const detalleActual = this.detalleSeleccionado();
+        if (detalleActual) {
+          const envioActualizado = resultado.envios.find(envio =>
+            envio.idEnvio === detalleActual.idEnvio || envio.idPedido === detalleActual.idPedido
+          );
+          if (envioActualizado) this.detalleSeleccionado.set(envioActualizado);
+        }
         this.advertencias.set(resultado.advertencias);
         this.estadoSeleccionado.set({});
         this.cargando.set(false);
@@ -274,6 +294,9 @@ export class ShipmentsComponent {
     this.direccionDetalle.set(null);
     this.errorDetalle.set('');
     this.cargandoDetalle.set(true);
+    this.changeDetector.detectChanges();
+    this.document.getElementById('shipment-details')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     this.api.direccion(Number(envio.idDireccion)).subscribe({
       next: direccion => {
         this.direccionDetalle.set(direccion);

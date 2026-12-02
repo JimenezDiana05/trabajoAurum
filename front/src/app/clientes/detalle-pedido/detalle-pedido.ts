@@ -145,7 +145,10 @@ export class DetallePedido implements AfterViewInit {
           } else if (rule.name === 'cardNumber') {
             field.value = field.value.replace(/\D/g, '').slice(0, 16);
           } else if (rule.name === 'cardExpiry') {
-            field.value = field.value.replace(/[^0-9/]/g, '').slice(0, 5);
+            const digits = field.value.replace(/\D/g, '').slice(0, 4);
+            field.value = digits.length > 2
+              ? `${digits.slice(0, 2)}/${digits.slice(2)}`
+              : digits;
           } else {
             field.value = field.value.replace(/\D/g, '').slice(0, 3);
           }
@@ -233,7 +236,7 @@ export class DetallePedido implements AfterViewInit {
 
     form?.addEventListener('submit', event => {
       event.preventDefault();
-      const paymentType = 'Tarjeta de crédito (demo)';
+      const paymentType = 'Tarjeta de crédito';
       const value = (name: string): string => {
         const field = form.elements.namedItem(name);
         return field instanceof HTMLInputElement ? field.value.trim() : '';
@@ -262,7 +265,7 @@ export class DetallePedido implements AfterViewInit {
 
       this.limpiarCamposTarjeta(form);
       if (submit) submit.disabled = true;
-      if (status) status.textContent = 'Registrando tu pedido de demostración…';
+      if (status) status.textContent = 'Registrando tu pedido…';
       this.api.crearPedido({
         direccion: {
           calle: value('calle'),
@@ -305,7 +308,7 @@ export class DetallePedido implements AfterViewInit {
     submit: HTMLButtonElement | null
   ): void {
     if (submit) submit.disabled = true;
-    if (status) status.textContent = `Pedido ${orderId} creado. Registrando el pago de demostración…`;
+    if (status) status.textContent = `Pedido ${orderId} creado. Confirmándolo…`;
 
     this.api.registrarPago({
       id_pedido: orderId,
@@ -313,16 +316,16 @@ export class DetallePedido implements AfterViewInit {
       tipo: type
     }).subscribe({
       next: () => {
-        if (status) status.textContent = 'Pago de demostración registrado. No se realizó ningún cargo.';
+        if (status) status.textContent = 'Pedido confirmado y agregado a Mis pedidos.';
         void this.router.navigate(['/pedidos']);
       },
       error: error => {
         if (status) {
-          status.textContent = `El pedido ${orderId} ya está creado, pero no se pudo confirmar el pago. Reintenta aquí o desde Mis pedidos. ${mensajeErrorApi(error, 'Intenta nuevamente.')}`;
+          status.textContent = `El pedido ${orderId} ya está creado, pero no se pudo confirmar. Reintenta aquí o desde Mis pedidos. ${mensajeErrorApi(error, 'Intenta nuevamente.')}`;
         }
         if (submit) {
           submit.disabled = false;
-          submit.textContent = 'Reintentar confirmación de pago';
+          submit.textContent = 'Reintentar confirmación';
         }
       }
     });
