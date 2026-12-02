@@ -23,12 +23,10 @@ describe('Producto', () => {
     expect(component).toBeTruthy();
   });
 
-  it('shows the product while it is still loading', () => {
-    component.loading = true;
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.querySelector('.product-layout')).not.toBeNull();
-    expect(fixture.nativeElement.textContent).not.toContain('Cargando producto');
+  it('does not show the fallback ring before the selected product loads', () => {
+    expect(component.product).toBeNull();
+    expect(fixture.nativeElement.querySelector('.product-layout')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('Anillo Solitario Éclat');
   });
 
   it('confirms the product was added before returning to the origin', () => {
@@ -38,12 +36,34 @@ describe('Producto', () => {
       events.push('navigate');
       return true;
     });
+    component.product = {
+      id: '9',
+      name: 'Anillo de plata',
+      category: 'Anillos',
+      collection: 'Aurum',
+      description: 'Plata esterlina',
+      longDescription: 'Anillo de plata esterlina.',
+      price: '$1,250',
+      amount: 1250,
+      image: 'https://example.test/product.jpg',
+      images: ['https://example.test/product.jpg'],
+      specifications: [],
+      delivery: 'Entrega por confirmar',
+      optionLabel: 'Presentación',
+      options: ['Pieza única'],
+      hasEngraving: false,
+      stock: 3
+    };
+    component.selectedOption = 'Pieza única';
     component.returnUrl = '/inicio-cliente#productos';
+    localStorage.removeItem('aurum-cart');
 
     component.addToCart();
 
     expect(window.alert).toHaveBeenCalledWith('La pieza se agregó correctamente a tu bolsa.');
     expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledWith('/inicio-cliente#productos');
     expect(events).toEqual(['alert', 'navigate']);
+    expect(JSON.parse(localStorage.getItem('aurum-cart') || '[]')[0].id).toBe('9');
+    localStorage.removeItem('aurum-cart');
   });
 });

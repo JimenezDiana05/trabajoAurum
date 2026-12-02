@@ -3,6 +3,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService, ProductoCliente, mensajeErrorApi } from '../../core/api.service';
 
 interface ProductData {
+  id: string;
   name: string;
   category: string;
   collection: string;
@@ -29,45 +30,6 @@ interface CartItem {
   engraving?: string;
 }
 
-const imageUrl = (id: string) =>
-  `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1200&q=85`;
-
-const productImageIds: Record<string, string> = {
-  eclat: 'photo-1605100804763-247f67b3557e',
-  halo: 'photo-1617038220319-276d3cfab638',
-  lumiere: 'photo-1535632066927-ab7c9ab60908',
-  estela: 'photo-1611652022419-a9419f74343d',
-  orbita: 'photo-1599643478518-a784e5dc4c8f',
-  serein: 'photo-1611652022419-a9419f74343d',
-  riviere: 'photo-1611591437281-460bfbe1220a',
-  celeste: 'photo-1617038220319-276d3cfab638'
-};
-
-const productImage = (id: string) => imageUrl(productImageIds[id]);
-
-const makeProduct = (
-  id: string,
-  name: string,
-  category: string,
-  collection: string,
-  description: string,
-  price: string,
-  amount: number,
-  optionLabel: string,
-  options: string[],
-  hasEngraving = false
-): ProductData => {
-  const image = productImage(id);
-  return {
-    name, category, collection, description, price, amount, optionLabel, options, hasEngraving, image,
-    images: [image, image, image, image],
-    specifications: [],
-    delivery: '7 — 10 días hábiles',
-    stock: 20,
-    longDescription: `Una pieza ${description.toLocaleLowerCase('es')} elaborada con atención a cada detalle. Su diseño atemporal y acabado refinado la convierten en una joya para conservar toda la vida.`
-  };
-};
-
 @Component({
   standalone: true,
   imports: [RouterLink],
@@ -76,28 +38,17 @@ const makeProduct = (
   templateUrl: './producto.html'
 })
 export class Producto implements OnInit, AfterViewInit {
-  private readonly products: Record<string, ProductData> = {
-    eclat: makeProduct('eclat', 'Anillo Solitario Éclat', 'Anillos', 'Aurum', 'Oro 18K · Diamante 1.0 ct', '$32,100', 32100, 'Talla', ['5', '6', '7', '8', '9'], true),
-    halo: makeProduct('halo', 'Anillo Halo', 'Anillos', 'Aurum Atelier', 'Oro 18K · Acabado pulido', '$12,600', 12600, 'Talla', ['5', '6', '7', '8', '9'], true),
-    lumiere: makeProduct('lumiere', 'Pendientes Lumière', 'Pendientes', 'Aurum', 'Oro 18K · Diamantes', '$8,990', 8990, 'Cierre', ['Mariposa', 'Presión']),
-    estela: makeProduct('estela', 'Aros Estela', 'Pendientes', 'Aurum Atelier', 'Oro 18K · Cierre seguro', '$11,400', 11400, 'Diámetro', ['Pequeño · 18 mm', 'Mediano · 24 mm']),
-    orbita: makeProduct('orbita', 'Collar Órbita', 'Collares', 'Aurum', 'Oro 18K · Cadena 45 cm', '$24,600', 24600, 'Largo de cadena', ['40 cm', '45 cm', '50 cm']),
-    serein: makeProduct('serein', 'Collar Serein', 'Collares', 'Aurum Atelier', 'Oro rosado · Dije brillante', '$18,900', 18900, 'Largo de cadena', ['40 cm', '45 cm', '50 cm'], true),
-    riviere: makeProduct('riviere', 'Pulsera Rivière', 'Pulseras', 'Aurum', 'Oro 18K · Diamantes', '$18,490', 18490, 'Talla', ['16 cm', '18 cm', '20 cm']),
-    celeste: makeProduct('celeste', 'Brazalete Celeste', 'Pulseras', 'Aurum Atelier', 'Plata · Edición especial', '$78,490', 78490, 'Talla', ['Pequeña', 'Mediana', 'Grande'])
-  };
-
-  product: ProductData = this.products['eclat'];
-  selectedImage = this.product.image;
-  selectedOption = this.product.options[0];
+  product: ProductData | null = null;
+  selectedImage = '';
+  selectedOption = '';
   quantity = 1;
   engraving = '';
   returnUrl = '/catalogo';
   addMessage = '';
   addedToCart = false;
-  loading = true;
   productError = '';
   private productId = '';
+  private productRequest = 0;
 
   constructor(
     private readonly route: ActivatedRoute,
@@ -110,13 +61,12 @@ export class Producto implements OnInit, AfterViewInit {
       style: 'currency',
       currency: 'MXN',
       maximumFractionDigits: 0
-    }).format(this.product.amount * this.quantity);
+    }).format((this.product?.amount ?? 0) * this.quantity);
   }
 
   ngOnInit(): void {
     this.route.queryParamMap.subscribe(params => {
       const id = params.get('id');
-      this.loading = true;
       this.productError = '';
 
       const requestedReturn = params.get('back');
@@ -126,8 +76,11 @@ export class Producto implements OnInit, AfterViewInit {
       this.returnUrl = this.safeReturnUrl(navigationReturn || requestedReturn || '/catalogo');
 
       if (!id) {
+        this.productRequest++;
+        this.product = null;
+        this.selectedImage = '';
+        this.selectedOption = '';
         this.productId = '';
-        this.loading = false;
         this.productError = 'Selecciona un producto del catálogo.';
         return;
       }
@@ -142,10 +95,18 @@ export class Producto implements OnInit, AfterViewInit {
   }
 
   private cargarProducto(id: string): void {
-    this.loading = true;
+    const request = ++this.productRequest;
+    this.product = null;
+    this.selectedImage = '';
+    this.selectedOption = '';
     this.productError = '';
     this.api.productoCliente(id).subscribe({
       next: product => {
+        if (request !== this.productRequest) return;
+        if (product.id !== id) {
+          this.productError = 'Los datos recibidos no corresponden al producto seleccionado.';
+          return;
+        }
         this.product = this.toProductData(product);
         this.selectedImage = this.product.image;
         this.selectedOption = this.product.options[0];
@@ -153,11 +114,10 @@ export class Producto implements OnInit, AfterViewInit {
         this.engraving = '';
         this.addedToCart = false;
         this.addMessage = '';
-        this.loading = false;
       },
       error: error => {
+        if (request !== this.productRequest) return;
         this.productError = mensajeErrorApi(error, 'No se pudo cargar el producto.');
-        this.loading = false;
       }
     });
   }
@@ -232,13 +192,20 @@ export class Producto implements OnInit, AfterViewInit {
   }
 
   changeQuantity(change: number): void {
+    if (!this.product) return;
     this.quantity = Math.max(1, Math.min(this.product.stock, this.quantity + change));
     this.addedToCart = false;
     this.addMessage = '';
   }
 
   addToCart(): void {
-    if (this.product.stock < this.quantity) {
+    const product = this.product;
+    if (!product) {
+      this.addMessage = 'No hay un producto seleccionado para agregar.';
+      return;
+    }
+
+    if (product.stock < this.quantity) {
       this.addedToCart = false;
       this.addMessage = 'No hay existencias suficientes para esa cantidad.';
       return;
@@ -260,16 +227,16 @@ export class Producto implements OnInit, AfterViewInit {
 
       const engraving = this.engraving.trim();
       const currentItem = items.find(item =>
-        item.id === this.route.snapshot.queryParamMap.get('id') &&
+        item.id === product.id &&
         item.variant === this.selectedOption &&
         item.engraving === engraving
       );
       if (currentItem) currentItem.quantity += this.quantity;
       else {
         items.push({
-          id: this.route.snapshot.queryParamMap.get('id') || 'eclat',
-          name: this.product.name,
-          price: this.product.amount,
+          id: product.id,
+          name: product.name,
+          price: product.amount,
           quantity: this.quantity,
           variant: this.selectedOption,
           ...(engraving ? { engraving } : {})
@@ -305,6 +272,7 @@ export class Producto implements OnInit, AfterViewInit {
       maximumFractionDigits: 0
     }).format(product.precio);
     return {
+      id: product.id,
       name: product.nombre,
       category: product.categoria,
       collection: 'Aurum',

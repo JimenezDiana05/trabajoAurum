@@ -41,6 +41,7 @@
       <button class="product-retry" type="button" (click)="reintentarCarga()">Reintentar</button>
     </p>
   }
+  @if (product) {
   <section class="product-layout" aria-label="Detalle de producto">
     <div class="product-gallery">
       <div class="product-photo">
@@ -114,6 +115,7 @@
       <p class="product-assurance">Envío asegurado de cortesía · Certificado de autenticidad</p>
     </div>
   </section>
+  }
 </main>
 
 <footer class="site-footer">
