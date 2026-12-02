@@ -47,6 +47,30 @@ interface ProductoApi {
   stock: number;
 }
 
+type FechaApi = string | number[] | null;
+
+function normalizarFechaApi(fecha: FechaApi): string | null {
+  if (typeof fecha === 'string') return fecha;
+  if (!Array.isArray(fecha) || fecha.length < 3) return null;
+
+  const [anio, mes, dia, hora = 0, minuto = 0, segundo = 0, nanosegundo = 0] = fecha;
+  if (![anio, mes, dia, hora, minuto, segundo, nanosegundo].every(Number.isFinite)) {
+    return null;
+  }
+
+  const fraccion = nanosegundo
+    ? `.${String(nanosegundo).padStart(9, '0').replace(/0+$/, '')}`
+    : '';
+  return `${String(anio).padStart(4, '0')}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`
+    + `T${String(hora).padStart(2, '0')}:${String(minuto).padStart(2, '0')}:${String(segundo).padStart(2, '0')}${fraccion}`;
+}
+
+function normalizarMontoApi(monto: number | string | null): number | null {
+  if (monto === null || (typeof monto === 'string' && !monto.trim())) return null;
+  const valor = Number(monto);
+  return Number.isFinite(valor) ? valor : null;
+}
+
 export interface ProductoVenta {
   idProducto: string;
   nombreProducto: string;
@@ -290,8 +314,8 @@ export class ApiService {
       this.http.get<Array<{
         id_pedido: number;
         id_cliente: number;
-        fecha_pedido: string;
-        total: number;
+        fecha_pedido: FechaApi;
+        total: number | string | null;
       }>>(`${this.url}/pedidos`),
       [],
       'No se pudieron consultar los pedidos.'
@@ -349,7 +373,7 @@ export class ApiService {
               productos: [],
               cantidad: 0,
               cliente: nombreCliente,
-              fecha: pedido?.fecha_pedido ?? '',
+              fecha: normalizarFechaApi(pedido ? pedido.fecha_pedido : null) ?? '',
               precioTotal: 0
             };
             ventasPorPedido.set(pedidoId, venta);
@@ -372,6 +396,11 @@ export class ApiService {
           venta.precioTotal += Number(detalle.precio);
         }
 
+        for (const venta of ventasPorPedido.values()) {
+          const totalPedido = normalizarMontoApi(pedidosPorId.get(Number(venta.idPedido))?.total ?? null);
+          if (totalPedido !== null) venta.precioTotal = totalPedido;
+        }
+
         for (const pedido of pedidos) {
           if (pedidoIdsConDetalle.has(pedido.id_pedido)) continue;
           const cliente = clientesPorId.get(pedido.id_cliente);
@@ -384,8 +413,8 @@ export class ApiService {
             productos: [],
             cantidad: 0,
             cliente: nombreCliente,
-            fecha: pedido.fecha_pedido,
-            precioTotal: Number(pedido.total) || 0
+            fecha: normalizarFechaApi(pedido.fecha_pedido) ?? '',
+            precioTotal: normalizarMontoApi(pedido.total) ?? 0
           });
         }
 
@@ -404,10 +433,10 @@ export class ApiService {
       id_envio: number;
       id_pedido: number;
       id_direccion: number;
-      fecha_envio: string | null;
+      fecha_envio: FechaApi;
       empresa: string | null;
       num_pedido: string | null;
-      fecha_entrega: string | null;
+      fecha_entrega: FechaApi;
       estado: EstadoEnvioPersistido | null;
     }>>(`${this.url}/envios`).pipe(
       map(envios => envios.map(envio => {
@@ -427,8 +456,8 @@ export class ApiService {
           producto: `Pedido ${envio.id_pedido}`,
           ciudad: `Dirección ${envio.id_direccion}`,
           guia: envio.num_pedido ?? 'Pendiente',
-          fechaEnvio: envio.fecha_envio,
-          fechaEntrega: envio.fecha_entrega,
+          fechaEnvio: normalizarFechaApi(envio.fecha_envio),
+          fechaEntrega: normalizarFechaApi(envio.fecha_entrega),
           estado
         };
       }))
@@ -440,10 +469,10 @@ export class ApiService {
         id_envio: number;
         id_pedido: number;
         id_direccion: number;
-        fecha_envio: string | null;
+        fecha_envio: FechaApi;
         empresa: string | null;
         num_pedido: string | null;
-        fecha_entrega: string | null;
+        fecha_entrega: FechaApi;
         estado: EstadoEnvioPersistido | null;
       }>>(`${this.url}/envios`),
       [],
@@ -514,8 +543,8 @@ export class ApiService {
             producto: resumenPedido(envio.id_pedido),
             ciudad: `Dirección ${envio.id_direccion}`,
             guia: envio.num_pedido?.trim() || `AURUM-${envio.id_pedido}`,
-            fechaEnvio: envio.fecha_envio,
-            fechaEntrega: envio.fecha_entrega,
+            fechaEnvio: normalizarFechaApi(envio.fecha_envio),
+            fechaEntrega: normalizarFechaApi(envio.fecha_entrega),
             estado
           };
         });

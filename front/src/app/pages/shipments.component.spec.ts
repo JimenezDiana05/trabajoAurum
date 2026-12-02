@@ -189,12 +189,14 @@ describe('ShipmentsComponent', () => {
       fixture.detectChanges();
 
       const details = fixture.nativeElement.querySelector('#shipment-details') as HTMLElement;
+      const firstShipment = fixture.nativeElement.querySelector('.card.row') as HTMLElement;
       expect(details.textContent).toContain('en transito');
       expect(details.textContent).toContain('GUIA-32');
       expect(details.textContent).toContain('Aurum Express');
       expect(details.textContent).toContain('Diana Jiménez López');
       expect(details.textContent).toContain('5512345678');
       expect(details.textContent).toContain('Calle 1, Centro, 12345, Ciudad, Estado');
+      expect(details.compareDocumentPosition(firstShipment) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
 
       envios = [{ ...shipment, estado: 'EN_REPARTO', guia: 'GUIA-32-ACTUALIZADA' }];

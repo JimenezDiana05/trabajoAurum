@@ -8,76 +8,9 @@ import { ApiService, ClienteApi, DireccionApi, Envio, EstadoEnvio, mensajeErrorA
   <div class="page">
     <div class="head"><div><div class="eyebrow">Logística Aurum</div><h1>Estado de pedidos</h1></div>
       <p>Da seguimiento a cada pieza desde nuestra colección hasta su destino.</p></div>
-    <div class="tabs">
-      <button [class.on]="tab()==='transito'" (click)="tab.set('transito')">En curso <i>{{transito().length}}</i></button>
-      <button [class.on]="tab()==='entregados'" (click)="tab.set('entregados')">Entregados <i>{{entregados().length}}</i></button>
-    </div>
-    @if (cargando()) {
-      <div class="state" role="status">Cargando pedidos y envíos…</div>
-    } @else if (errorCarga()) {
-      <div class="state is-error" role="alert">{{errorCarga()}}
-        <button class="btn" type="button" (click)="cargarEnvios()">Reintentar</button>
-      </div>
-    } @else {
-      @if (advertencias().length) {
-        <div class="state is-warning" role="status">
-          <strong>Algunos datos no están disponibles:</strong>
-          <ul>@for (advertencia of advertencias(); track advertencia) {
-            <li>{{advertencia}}</li>
-          }</ul>
-        </div>
-      }
-      @if (lista().length) {
-      @if (mensajeEstado()) { <p class="state is-success" role="status">{{mensajeEstado()}}</p> }
-      @if (errorEstado()) { <p class="state is-error" role="alert">{{errorEstado()}}</p> }
-      @for (e of lista(); track e.idEnvio) {
-      <div class="card row">
-        <div class="side"><div class="circ">⛟</div><small class="id">{{e.tieneEnvio ? e.idEnvio : 'Pendiente'}}</small></div>
-        <div class="mid">
-          <span class="eyebrow">Pedido {{e.idPedido}} · {{e.paqueteria}}</span>
-          <h3 class="serif">{{e.producto}}</h3>
-          <small style="color:var(--mute)">
-            {{e.tieneEnvio ? 'Dirección ' + e.idDireccion : 'Sin registro de envío · Dirección ' + e.idDireccion}}
-            · Guía {{e.guia}}
-          </small>
-          <div class="steps">@for (s of pasos; track s.k; let i = $index) {
-            <div [class.done]="i <= idx(e.estado)"><span class="dot"></span><small>{{s.l}}</small></div>}</div>
-        </div>
-        <div class="right">
-          <span class="badge">{{label(e.estado)}}</span>
-          <div class="kv"><small>Fecha de envío</small><span>{{e.fechaEnvio | date:'d MMM y'}}</span></div>
-          <div class="kv"><small>ID dirección</small><span>{{e.idDireccion}}</span></div>
-          <label class="state-editor">Actualizar estado
-            <select [value]="estadoSeleccionado()[e.idEnvio] ?? e.estado"
-              [disabled]="estadoGuardando() === e.idEnvio"
-              [attr.aria-label]="'Actualizar estado del pedido ' + e.idPedido"
-              (change)="seleccionarEstado(e, $event)">
-              @if (e.estado === 'PEDIDO_CONFIRMADO') {
-                <option value="PEDIDO_CONFIRMADO">Pedido confirmado</option>
-              }
-              <option value="PROCESANDO">En bodega</option>
-              <option value="EN_TRANSITO">En tránsito</option>
-              <option value="EN_REPARTO">En reparto</option>
-              <option value="ENTREGADO">Entregado</option>
-            </select>
-          </label>
-          <button class="update-state" type="button"
-            [disabled]="estadoGuardando() === e.idEnvio ||
-              (estadoSeleccionado()[e.idEnvio] ?? e.estado) === e.estado"
-            (click)="actualizarEstado(e)">Actualizar</button>
-          @if (estadoGuardando() === e.idEnvio) { <small role="status">Guardando estado…</small> }
-          <button class="btn" (click)="verDetalles(e)">👁 Ver detalles</button>
-        </div>
-      </div>}
-      } @else {
-        <div class="state">
-          {{advertencias().length ? 'No se pudieron recuperar registros; revisa los avisos.' : 'Sin pedidos en esta sección.'}}
-        </div>
-      }
-    }
     @if (detalleSeleccionado(); as envio) {
       <section id="shipment-details" class="card shipment-details" tabindex="-1"
-        role="dialog" aria-modal="true" aria-labelledby="shipment-details-title">
+        role="region" aria-labelledby="shipment-details-title">
         <div class="section-heading">
           <div><p class="eyebrow">Pedido {{envio.idPedido}}</p><h2 id="shipment-details-title">Detalle del envío</h2></div>
           <button class="btn" type="button" (click)="cerrarDetalles()">Cerrar</button>
@@ -115,6 +48,75 @@ import { ApiService, ClienteApi, DireccionApi, Envio, EstadoEnvio, mensajeErrorA
         </div>
       </section>
     }
+    <div class="tabs">
+      <button [class.on]="tab()==='transito'" (click)="tab.set('transito')">En curso <i>{{transito().length}}</i></button>
+      <button [class.on]="tab()==='entregados'" (click)="tab.set('entregados')">Entregados <i>{{entregados().length}}</i></button>
+    </div>
+    @if (cargando()) {
+      <div class="state" role="status">Cargando pedidos y envíos…</div>
+    } @else if (errorCarga()) {
+      <div class="state is-error" role="alert">{{errorCarga()}}
+        <button class="btn" type="button" (click)="cargarEnvios()">Reintentar</button>
+      </div>
+    } @else {
+      @if (advertencias().length) {
+        <div class="state is-warning" role="status">
+          <strong>Algunos datos no están disponibles:</strong>
+          <ul>@for (advertencia of advertencias(); track advertencia) {
+            <li>{{advertencia}}</li>
+          }</ul>
+        </div>
+      }
+      @if (lista().length) {
+      @if (mensajeEstado()) { <p class="state is-success" role="status">{{mensajeEstado()}}</p> }
+      @if (errorEstado()) { <p class="state is-error" role="alert">{{errorEstado()}}</p> }
+      @for (e of lista(); track e.idEnvio) {
+      <div class="card row">
+        <div class="side"><div class="circ">⛟</div><small class="id">{{e.tieneEnvio ? e.idEnvio : 'Pendiente'}}</small></div>
+        <div class="mid">
+          <span class="eyebrow">Pedido {{e.idPedido}} · {{e.paqueteria}}</span>
+          <h3 class="serif">{{e.producto}}</h3>
+          <small style="color:var(--mute)">
+            {{e.tieneEnvio ? 'Dirección ' + e.idDireccion : 'Sin registro de envío · Dirección ' + e.idDireccion}}
+            · Guía {{e.guia}}
+          </small>
+          <div class="steps">@for (s of pasos; track s.k; let i = $index) {
+            <div [class.done]="i <= idx(e.estado)"><span class="dot"></span><small>{{s.l}}</small></div>}</div>
+        </div>
+        <div class="right">
+          <span class="badge">{{label(e.estado)}}</span>
+          <div class="kv"><small>Fecha de envío</small>
+            <span>{{e.fechaEnvio ? (e.fechaEnvio | date:'d MMM y') : 'Pendiente'}}</span>
+          </div>
+          <div class="kv"><small>ID dirección</small><span>{{e.idDireccion}}</span></div>
+          <label class="state-editor">Actualizar estado
+            <select [value]="estadoSeleccionado()[e.idEnvio] ?? e.estado"
+              [disabled]="estadoGuardando() === e.idEnvio"
+              [attr.aria-label]="'Actualizar estado del pedido ' + e.idPedido"
+              (change)="seleccionarEstado(e, $event)">
+              @if (e.estado === 'PEDIDO_CONFIRMADO') {
+                <option value="PEDIDO_CONFIRMADO">Pedido confirmado</option>
+              }
+              <option value="PROCESANDO">En bodega</option>
+              <option value="EN_TRANSITO">En tránsito</option>
+              <option value="EN_REPARTO">En reparto</option>
+              <option value="ENTREGADO">Entregado</option>
+            </select>
+          </label>
+          <button class="update-state" type="button"
+            [disabled]="estadoGuardando() === e.idEnvio ||
+              (estadoSeleccionado()[e.idEnvio] ?? e.estado) === e.estado"
+            (click)="actualizarEstado(e)">Actualizar</button>
+          @if (estadoGuardando() === e.idEnvio) { <small role="status">Guardando estado…</small> }
+          <button class="btn" (click)="verDetalles(e)">👁 Ver detalles</button>
+        </div>
+      </div>}
+      } @else {
+        <div class="state">
+          {{advertencias().length ? 'No se pudieron recuperar registros; revisa los avisos.' : 'Sin pedidos en esta sección.'}}
+        </div>
+      }
+    }
   </div>`,
   styles: [`
     .tabs i{background:var(--sel);border-radius:50%;padding:3px 8px;font-size:11px;font-style:normal;margin-left:8px}
@@ -131,7 +133,7 @@ import { ApiService, ClienteApi, DireccionApi, Envio, EstadoEnvio, mensajeErrorA
     .right{border-left:1px solid var(--line);padding:32px;display:flex;flex-direction:column;gap:14px}
     .badge{align-self:flex-start;background:var(--sel);padding:8px 14px;border-radius:20px;font-size:10px;letter-spacing:.1em;text-transform:uppercase}
     .kv{display:flex;justify-content:space-between;font-size:13px} .kv small{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
-    .shipment-details{margin-top:24px;padding:28px}
+    .shipment-details{margin:0 0 24px;padding:28px;scroll-margin-top:24px}
     .section-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:20px}
     .section-heading h2{margin:4px 0;font:400 30px 'Cormorant Garamond',serif}
     .detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}

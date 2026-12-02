@@ -23,16 +23,24 @@ describe('ApiService', () => {
 
   afterEach(() => http.verify());
 
-  it('groups matching product lines into one sale with the correct quantity and total', () => {
+  it('loads all orders, normalizes Java date arrays, and uses each order total', () => {
     let result: ResultadoVentasAdmin | undefined;
     api.ventas().subscribe(value => result = value);
 
-    http.expectOne('/api/pedidos').flush([{
-      id_pedido: 12,
-      id_cliente: 4,
-      fecha_pedido: '2026-12-01T10:00:00',
-      total: 3000
-    }]);
+    http.expectOne('/api/pedidos').flush([
+      {
+        id_pedido: 12,
+        id_cliente: 4,
+        fecha_pedido: [2026, 12, 1, 10, 0, 0],
+        total: 3500
+      },
+      {
+        id_pedido: 13,
+        id_cliente: 5,
+        fecha_pedido: [2026, 12, 2, 11, 30, 0, 125000000],
+        total: 700
+      }
+    ]);
     http.expectOne('/api/detalles-pedido').flush([
       {
         id_detalle: 23,
@@ -51,6 +59,12 @@ describe('ApiService', () => {
         id_pedido: 12,
         id_producto: 10,
         precio: 500
+      },
+      {
+        id_detalle: 26,
+        id_pedido: 13,
+        id_producto: 11,
+        precio: 650
       }
     ]);
     http.expectOne('/api/clientes').flush([{
@@ -60,6 +74,13 @@ describe('ApiService', () => {
       apellido_materno: 'López',
       telefono: '',
       correo: 'diana@example.test'
+    }, {
+      id_cliente: 5,
+      nombre: 'Ana',
+      apellido_paterno: 'Pérez',
+      apellido_materno: '',
+      telefono: '',
+      correo: 'ana@example.test'
     }]);
     http.expectOne('/api/productos').flush([{
       id_producto: 9,
@@ -81,19 +102,39 @@ describe('ApiService', () => {
       material: 'Oro',
       imagen: null,
       stock: 3
+    }, {
+      id_producto: 11,
+      id_categoria: 2,
+      nombre: 'Pulsera de plata',
+      descripcion: '',
+      precio: 650,
+      peso: 4.5,
+      material: 'Plata',
+      imagen: null,
+      stock: 3
     }]);
 
-    expect(result?.ventas).toEqual([{
-      idPedido: '12',
-      productos: [
-        { idProducto: '9', nombreProducto: 'Anillo de plata', cantidad: 2 },
-        { idProducto: '10', nombreProducto: 'Collar de oro', cantidad: 1 }
-      ],
-      cantidad: 3,
-      cliente: 'Diana Jiménez López',
-      fecha: '2026-12-01T10:00:00',
-      precioTotal: 3000
-    }]);
+    expect(result?.ventas).toEqual([
+      {
+        idPedido: '12',
+        productos: [
+          { idProducto: '9', nombreProducto: 'Anillo de plata', cantidad: 2 },
+          { idProducto: '10', nombreProducto: 'Collar de oro', cantidad: 1 }
+        ],
+        cantidad: 3,
+        cliente: 'Diana Jiménez López',
+        fecha: '2026-12-01T10:00:00',
+        precioTotal: 3500
+      },
+      {
+        idPedido: '13',
+        productos: [{ idProducto: '11', nombreProducto: 'Pulsera de plata', cantidad: 1 }],
+        cantidad: 1,
+        cliente: 'Ana Pérez',
+        fecha: '2026-12-02T11:30:00.125',
+        precioTotal: 700
+      }
+    ]);
     expect(result?.advertencias).toEqual([]);
   });
 
@@ -286,7 +327,7 @@ describe('ApiService', () => {
       id_envio: 8,
       id_pedido: 12,
       id_direccion: 5,
-      fecha_envio: '2026-12-02T10:00:00',
+      fecha_envio: [2026, 12, 2, 10, 0, 0],
       empresa: 'Aurum Express',
       num_pedido: 'GUIA-8',
       fecha_entrega: null,
