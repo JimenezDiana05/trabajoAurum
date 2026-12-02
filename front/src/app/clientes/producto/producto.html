@@ -36,13 +36,11 @@
 
 <main class="product-page">
   <a class="product-back" [routerLink]="returnUrl"><span aria-hidden="true">‹</span> Regresar</a>
-  @if (loading) { <p class="product-add-status" role="status">Cargando producto…</p> }
-  @else if (productError) {
+  @if (productError) {
     <p class="product-add-status" role="alert">{{ productError }}
       <button class="product-retry" type="button" (click)="reintentarCarga()">Reintentar</button>
     </p>
   }
-  @else {
   <section class="product-layout" aria-label="Detalle de producto">
     <div class="product-gallery">
       <div class="product-photo">
@@ -106,7 +104,6 @@
       <p class="product-assurance">Envío asegurado de cortesía · Certificado de autenticidad</p>
     </div>
   </section>
-  }
 </main>
 
 <footer class="site-footer">

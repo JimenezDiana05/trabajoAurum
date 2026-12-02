@@ -20,4 +20,12 @@ describe('Producto', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('shows the product while it is still loading', () => {
+    component.loading = true;
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.product-layout')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('Cargando producto');
+  });
 });
