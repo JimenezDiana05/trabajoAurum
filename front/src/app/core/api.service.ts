@@ -10,6 +10,7 @@ export interface Producto {
   descripcion: string;
   precio: number;
   peso: number;
+  kilates?: number | null;
   material: string;
   imagen?: string;
   stock: number;
@@ -214,6 +215,7 @@ export class ApiService {
       descripcion: producto.descripcion,
       precio: producto.precio,
       peso: producto.peso,
+      kilates: producto.kilates,
       material: producto.material,
       imagen,
       stock: producto.stock
@@ -584,6 +586,7 @@ export class ApiService {
           descripcion: producto.descripcion,
           precio: producto.precio,
           peso: producto.peso,
+          kilates: producto.kilates,
           material: producto.material,
           imagen: producto.imagen ?? '',
           stock: producto.stock

@@ -190,6 +190,33 @@ describe('ApiService', () => {
     }));
   });
 
+  it('includes kilates in each catalog product for the detail view', () => {
+    let products: Array<{ id: string; kilates?: number | null }> | undefined;
+    api.catalogoCliente().subscribe(result => products = result);
+
+    http.expectOne('/api/productos').flush([{
+      id_producto: 9,
+      id_categoria: 2,
+      nombre: 'Anillo de plata',
+      descripcion: 'Plata esterlina',
+      precio: 1250,
+      peso: 4.5,
+      kilates: 18,
+      material: 'Plata',
+      imagen: 'https://example.test/product.jpg',
+      stock: 3
+    }]);
+    http.expectOne('/api/categorias').flush([{
+      id_categoria: 2,
+      nombre: 'Anillos',
+      descripcion: ''
+    }]);
+
+    expect(products).toEqual([
+      expect.objectContaining({ id: '9', kilates: 18 })
+    ]);
+  });
+
   it('posts the product payload to the registered product endpoint', () => {
     const product: NuevoProducto = {
       id_categoria: 2,

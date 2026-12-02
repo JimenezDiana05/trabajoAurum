@@ -129,12 +129,22 @@ export class Catalogo implements AfterViewInit, OnDestroy {
       const titleLink = card.querySelector<HTMLAnchorElement>('.product-copy h2 a');
       if (titleLink) titleLink.textContent = product.nombre;
       const productLink = card.querySelector<HTMLAnchorElement>('.product-image a');
-      const detailUrl = `/producto?id=${encodeURIComponent(product.id)}&back=%2Fcatalogo`;
+      const returnUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+      const detailUrl = `/producto?id=${encodeURIComponent(product.id)}&back=${encodeURIComponent(returnUrl)}`;
       const openProduct = (event: MouseEvent) => {
         if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
+        window.history.replaceState(
+          { ...window.history.state, productReturnScrollY: window.scrollY },
+          '',
+          window.location.href
+        );
         void this.router.navigate(['/producto'], {
-          queryParams: { id: product.id, back: '/catalogo' }
+          queryParams: { id: product.id, back: returnUrl },
+          state: {
+            product,
+            returnUrl
+          }
         });
       };
       if (productLink) {
@@ -340,6 +350,20 @@ export class Catalogo implements AfterViewInit, OnDestroy {
 
       if (count) count.textContent = `${visibleCount} ${visibleCount === 1 ? 'pieza' : 'piezas'}`;
       if (noResults) noResults.hidden = visibleCount > 0;
+
+      const url = new URL(window.location.href);
+      const queryValues: Record<string, string> = {
+        categoria: activeCategory,
+        buscar: searchTerm,
+        precio: selectedPrice,
+        marca: selectedBrand,
+        material: selectedMaterial
+      };
+      Object.entries(queryValues).forEach(([key, value]) => {
+        if (!value || value === 'todos' || value === 'all') url.searchParams.delete(key);
+        else url.searchParams.set(key, value);
+      });
+      window.history.replaceState(window.history.state, '', url);
     };
 
     const setCategory = (category: string, updateAddress = true) => {
@@ -353,10 +377,20 @@ export class Catalogo implements AfterViewInit, OnDestroy {
         const url = new URL(window.location.href);
         if (category === 'todos') url.searchParams.delete('categoria');
         else url.searchParams.set('categoria', category);
-        window.history.replaceState({}, '', url);
+        window.history.replaceState(window.history.state, '', url);
       }
       applyFilters();
     };
+
+    const initialUrl = new URLSearchParams(window.location.search);
+    const searchInput = document.querySelector<HTMLInputElement>('.search-input');
+    const priceFilter = document.querySelector<HTMLSelectElement>('.price-filter');
+    const brandFilter = document.querySelector<HTMLSelectElement>('.brand-filter');
+    const materialFilter = document.querySelector<HTMLSelectElement>('.material-filter');
+    if (searchInput) searchInput.value = initialUrl.get('buscar') || '';
+    if (priceFilter) priceFilter.value = initialUrl.get('precio') || 'all';
+    if (brandFilter) brandFilter.value = initialUrl.get('marca') || 'all';
+    if (materialFilter) materialFilter.value = initialUrl.get('material') || 'all';
 
     menuToggle.addEventListener('click', openMenu);
     document.querySelector('.menu-close')?.addEventListener('click', closeMenu);
@@ -518,6 +552,7 @@ export class Catalogo implements AfterViewInit, OnDestroy {
           if (catalogStatus) catalogStatus.textContent = products.length ? '' : 'No hay productos disponibles.';
           applyFilters();
           renderCart();
+          this.restoreProductReturnScroll();
         },
         error: error => {
           productGrid.replaceChildren();
@@ -538,5 +573,17 @@ export class Catalogo implements AfterViewInit, OnDestroy {
     if (typeof window === 'undefined') return;
 
     window.clearTimeout(this.toastTimer);
+  }
+
+  private restoreProductReturnScroll(): void {
+    const scrollY = window.history.state?.productReturnScrollY;
+    if (typeof scrollY !== 'number' || !Number.isFinite(scrollY) || scrollY < 0) return;
+
+    window.requestAnimationFrame(() => {
+      window.scrollTo({ top: scrollY });
+      const state = { ...window.history.state };
+      delete state.productReturnScrollY;
+      window.history.replaceState(state, '', window.location.href);
+    });
   }
 }

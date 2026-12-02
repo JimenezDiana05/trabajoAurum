@@ -11,6 +11,7 @@ describe('Catalogo', () => {
   let catalogSource: Subject<ProductoCliente[]>;
 
   beforeEach(async () => {
+    window.history.replaceState({}, '', '/');
     catalogRequests = 0;
     catalogSource = new Subject<ProductoCliente[]>();
     await TestBed.configureTestingModule({
@@ -53,7 +54,8 @@ describe('Catalogo', () => {
 
   it('navigates to the selected product without reloading the page', async () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    catalogSource.next([{
+    window.history.replaceState({}, '', '/catalogo?categoria=anillos#productos');
+    const product: ProductoCliente = {
       id: '9',
       nombre: 'Anillo de plata',
       categoria: 'Anillos',
@@ -63,7 +65,8 @@ describe('Catalogo', () => {
       material: 'Plata',
       imagen: 'https://example.test/product.jpg',
       stock: 3
-    }]);
+    };
+    catalogSource.next([product]);
     await fixture.whenStable();
 
     const link = fixture.nativeElement.querySelector('.product-image a') as HTMLAnchorElement | null;
@@ -73,7 +76,11 @@ describe('Catalogo', () => {
 
     expect(click.defaultPrevented).toBe(true);
     expect(navigate).toHaveBeenCalledWith(['/producto'], {
-      queryParams: { id: '9', back: '/catalogo' }
+      queryParams: { id: '9', back: '/catalogo?categoria=anillos#productos' },
+      state: {
+        product,
+        returnUrl: '/catalogo?categoria=anillos#productos'
+      }
     });
   });
 });

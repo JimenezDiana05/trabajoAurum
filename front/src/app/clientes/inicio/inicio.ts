@@ -378,6 +378,7 @@ export class Inicio implements AfterViewInit, OnDestroy {
         productGrid.replaceChildren(...cards);
         if (catalogStatus) catalogStatus.textContent = products.length ? '' : 'No hay productos disponibles.';
         renderCart();
+        this.restoreProductReturnScroll();
       },
       error: error => {
         productGrid?.replaceChildren();
@@ -396,6 +397,18 @@ export class Inicio implements AfterViewInit, OnDestroy {
     window.clearInterval(this.slideTimer);
   }
 
+  private restoreProductReturnScroll(): void {
+    const scrollY = window.history.state?.productReturnScrollY;
+    if (typeof scrollY !== 'number' || !Number.isFinite(scrollY) || scrollY < 0) return;
+
+    window.requestAnimationFrame(() => {
+      window.scrollTo({ top: scrollY });
+      const state = { ...window.history.state };
+      delete state.productReturnScrollY;
+      window.history.replaceState(state, '', window.location.href);
+    });
+  }
+
   private createProductCard(
     product: ProductoCliente,
     template: HTMLElement,
@@ -410,12 +423,22 @@ export class Inicio implements AfterViewInit, OnDestroy {
       image.src = product.imagen;
       image.alt = product.nombre;
     }
-    const detailUrl = `/producto?id=${encodeURIComponent(product.id)}&back=%2F`;
+    const returnUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    const detailUrl = `/producto?id=${encodeURIComponent(product.id)}&back=${encodeURIComponent(returnUrl)}`;
     const openProduct = (event: MouseEvent) => {
       if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
+      window.history.replaceState(
+        { ...window.history.state, productReturnScrollY: window.scrollY },
+        '',
+        window.location.href
+      );
       void this.router.navigate(['/producto'], {
-        queryParams: { id: product.id, back: '/' }
+        queryParams: { id: product.id, back: returnUrl },
+        state: {
+          product,
+          returnUrl
+        }
       });
     };
     const imageLink = card.querySelector<HTMLAnchorElement>('.product-image a');

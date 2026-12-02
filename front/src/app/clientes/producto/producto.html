@@ -35,7 +35,16 @@
 <div class="menu-backdrop" hidden></div>
 
 <main class="product-page">
-  <a class="product-back" [routerLink]="returnUrl"><span aria-hidden="true">‹</span> Regresar</a>
+  <a class="product-back" [href]="returnUrl" (click)="volver($event)"><span aria-hidden="true">‹</span> Regresar</a>
+  @if (product) {
+    <nav class="product-breadcrumbs" aria-label="Ruta de navegación">
+      <a routerLink="/inicio-cliente">Inicio</a>
+      <span aria-hidden="true">/</span>
+      <a routerLink="/catalogo">Catálogo</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">{{ product.category }}</span>
+    </nav>
+  }
   @if (productError) {
     <p class="product-add-status" role="alert">{{ productError }}
       <button class="product-retry" type="button" (click)="reintentarCarga()">Reintentar</button>
@@ -47,56 +56,29 @@
       <div class="product-photo">
         <img [src]="selectedImage" [alt]="product.name">
       </div>
-      <div class="product-thumbnails" aria-label="Imágenes del producto">
-        @for (image of product.images; track $index; let index = $index) {
+      @if (product.images.length > 1) {
+        <div class="product-thumbnails" aria-label="Imágenes del producto">
+          @for (image of product.images; track $index; let index = $index) {
           <button type="button" class="product-thumbnail" [class.is-active]="selectedImage === image" (click)="selectImage(image)" [attr.aria-label]="'Ver imagen ' + (index + 1) + ' de ' + product.name" [attr.aria-pressed]="selectedImage === image">
             <img [src]="image" [alt]="product.name + ', imagen ' + (index + 1)">
           </button>
-        }
-      </div>
-      <section class="product-description-block">
-        <p class="eyebrow">Descripción de la pieza</p>
-        <p>{{ product.longDescription }}</p>
-      </section>
+          }
+        </div>
+      }
     </div>
 
-    <div class="product-copy">
+    <aside class="product-copy" aria-label="Información de compra">
       <p class="product-kicker">{{ product.category }} · {{ product.collection }}</p>
       <h1>{{ product.name }}</h1>
-      <p class="product-description">{{ product.description }}</p>
-      @if (product.specifications.length) {
-        <dl class="product-specifications" aria-label="Especificaciones del producto">
-          @for (specification of product.specifications; track specification.label) {
-            <div>
-              <dt>{{ specification.label }}</dt>
-              <dd>{{ specification.value }}</dd>
-            </div>
-          }
-        </dl>
-      }
+      <p class="product-reference">Código de producto: {{ product.id }}</p>
       <strong class="product-price">{{ product.price }}</strong>
 
-      <div class="product-delivery">
-        <span>Tiempo aproximado</span>
-        <strong>{{ product.delivery }}</strong>
+      <div class="product-stock" [class.is-unavailable]="product.stock < 1">
+        <strong>{{ product.stock > 0 ? 'Disponible' : 'Agotado' }}</strong>
+        @if (product.stock > 0) {
+          <span>{{ product.stock }} {{ product.stock === 1 ? 'unidad disponible' : 'unidades disponibles' }}</span>
+        }
       </div>
-
-      <label class="product-option">
-        <span>{{ product.optionLabel }}</span>
-        <select [value]="selectedOption" (change)="selectOption($event)" [attr.aria-label]="product.optionLabel">
-          @for (option of product.options; track option) {
-            <option [value]="option">{{ option }}</option>
-          }
-        </select>
-      </label>
-
-      @if (product.hasEngraving) {
-        <label class="product-engraving">
-          <span>Grabado opcional</span>
-          <input [value]="engraving" (input)="updateEngraving($event)" maxlength="18" placeholder="Hasta 18 caracteres">
-          <small>{{ engraving.length }}/18</small>
-        </label>
-      }
 
       <div class="product-quantity">
         <span>Cantidad</span>
@@ -110,10 +92,29 @@
       <button class="product-add" type="button" (click)="addToCart()" [disabled]="product.stock < 1">
         {{ addedToCart ? 'Agregado a la bolsa' : 'Agregar a la bolsa' }} — {{ totalPrice }}
       </button>
-      <p class="product-assurance">Existencias disponibles: {{ product.stock }}</p>
       <p class="product-add-status" role="status" aria-live="polite">{{ addMessage }}</p>
-      <p class="product-assurance">Envío asegurado de cortesía · Certificado de autenticidad</p>
-    </div>
+      <p class="product-assurance">Precio en pesos mexicanos. Consulta disponibilidad antes de comprar.</p>
+
+      <section class="product-information">
+        <h2>Características del producto</h2>
+        @if (product.specifications.length) {
+          <dl class="product-specifications">
+            @for (specification of product.specifications; track specification.label) {
+              <div>
+                <dt>{{ specification.label }}</dt>
+                <dd>{{ specification.value }}</dd>
+              </div>
+            }
+          </dl>
+        } @else {
+          <p>El vendedor aún no agregó características adicionales.</p>
+        }
+      </section>
+    </aside>
+  </section>
+  <section class="product-description-block" aria-labelledby="product-description-title">
+    <h2 id="product-description-title">Descripción</h2>
+    <p>{{ product.description || 'El vendedor aún no agregó una descripción para este producto.' }}</p>
   </section>
   }
 </main>
