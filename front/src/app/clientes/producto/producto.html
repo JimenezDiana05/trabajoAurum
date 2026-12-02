@@ -63,6 +63,16 @@
       <p class="product-kicker">{{ product.category }} · {{ product.collection }}</p>
       <h1>{{ product.name }}</h1>
       <p class="product-description">{{ product.description }}</p>
+      @if (product.specifications.length) {
+        <dl class="product-specifications" aria-label="Especificaciones del producto">
+          @for (specification of product.specifications; track specification.label) {
+            <div>
+              <dt>{{ specification.label }}</dt>
+              <dd>{{ specification.value }}</dd>
+            </div>
+          }
+        </dl>
+      }
       <strong class="product-price">{{ product.price }}</strong>
 
       <div class="product-delivery">

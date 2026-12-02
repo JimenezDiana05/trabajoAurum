@@ -15,6 +15,7 @@ describe('Producto', () => {
 
     fixture = TestBed.createComponent(Producto);
     component = fixture.componentInstance;
+    fixture.detectChanges();
     await fixture.whenStable();
   });
 

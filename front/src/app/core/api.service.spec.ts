@@ -170,6 +170,7 @@ describe('ApiService', () => {
       descripcion: 'Plata esterlina',
       precio: 1250,
       peso: 4.5,
+      kilates: 18,
       material: 'Plata',
       imagen: null,
       stock: 3
@@ -182,7 +183,10 @@ describe('ApiService', () => {
 
     expect(product).toEqual(expect.objectContaining({
       id: '9',
-      nombre: 'Anillo de plata'
+      nombre: 'Anillo de plata',
+      material: 'Plata',
+      peso: 4.5,
+      kilates: 18
     }));
   });
 

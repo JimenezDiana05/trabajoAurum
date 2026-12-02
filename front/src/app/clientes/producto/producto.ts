@@ -12,6 +12,7 @@ interface ProductData {
   amount: number;
   image: string;
   images: string[];
+  specifications: { label: string; value: string }[];
   delivery: string;
   optionLabel: string;
   options: string[];
@@ -60,6 +61,7 @@ const makeProduct = (
   return {
     name, category, collection, description, price, amount, optionLabel, options, hasEngraving, image,
     images: [image, image, image, image],
+    specifications: [],
     delivery: '7 — 10 días hábiles',
     stock: 20,
     longDescription: `Una pieza ${description.toLocaleLowerCase('es')} elaborada con atención a cada detalle. Su diseño atemporal y acabado refinado la convierten en una joya para conservar toda la vida.`
@@ -312,6 +314,11 @@ export class Producto implements OnInit, AfterViewInit {
       amount: product.precio,
       image: product.imagen,
       images: [product.imagen],
+      specifications: [
+        ...(product.material ? [{ label: 'Material', value: product.material }] : []),
+        ...(product.peso > 0 ? [{ label: 'Peso', value: `${product.peso} g` }] : []),
+        ...(product.kilates ? [{ label: 'Kilataje', value: `${product.kilates} K` }] : [])
+      ],
       delivery: 'Entrega por confirmar',
       optionLabel: 'Presentación',
       options: ['Pieza única'],

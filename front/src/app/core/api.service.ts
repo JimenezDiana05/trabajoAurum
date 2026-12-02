@@ -40,6 +40,7 @@ interface ProductoApi {
   descripcion: string;
   precio: number;
   peso: number;
+  kilates?: number | null;
   material: string;
   imagen: string | null;
   stock: number;
@@ -115,6 +116,7 @@ export interface ProductoCliente {
   descripcion: string;
   precio: number;
   peso: number;
+  kilates?: number | null;
   material: string;
   imagen: string;
   stock: number;
@@ -260,6 +262,7 @@ export class ApiService {
           descripcion: item.descripcion,
           precio: item.precio,
           peso: item.peso,
+          kilates: producto.kilates,
           material: item.material,
           imagen: item.imagen ?? '',
           stock: item.stock
