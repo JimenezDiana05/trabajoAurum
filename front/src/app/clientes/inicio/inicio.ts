@@ -411,24 +411,15 @@ export class Inicio implements AfterViewInit, OnDestroy {
       image.alt = product.nombre;
     }
     const detailUrl = `/producto?id=${encodeURIComponent(product.id)}&back=%2F`;
-    const openProduct = (event: MouseEvent) => {
-      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      void this.router.navigateByUrl(detailUrl, {
-        state: { product, returnUrl: '/#productos' }
-      });
-    };
     const imageLink = card.querySelector<HTMLAnchorElement>('.product-image a');
     if (imageLink) {
       imageLink.href = detailUrl;
       imageLink.setAttribute('aria-label', `Ver ${product.nombre}`);
-      imageLink.addEventListener('click', openProduct);
     }
     const title = card.querySelector<HTMLAnchorElement>('.product-copy h3 a');
     if (title) {
       title.textContent = product.nombre;
       title.href = detailUrl;
-      title.addEventListener('click', openProduct);
     }
     const description = card.querySelector<HTMLElement>('.product-copy p');
     if (description) description.textContent = product.material || product.categoria;

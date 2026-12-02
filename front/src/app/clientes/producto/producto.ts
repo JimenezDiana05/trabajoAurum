@@ -30,21 +30,6 @@ interface CartItem {
   engraving?: string;
 }
 
-const isProductoCliente = (value: unknown): value is ProductoCliente => {
-  if (typeof value !== 'object' || value === null) return false;
-  const product = value as Record<string, unknown>;
-  return typeof product['id'] === 'string' &&
-    typeof product['nombre'] === 'string' &&
-    typeof product['categoria'] === 'string' &&
-    typeof product['descripcion'] === 'string' &&
-    typeof product['precio'] === 'number' &&
-    typeof product['peso'] === 'number' &&
-    (product['kilates'] === undefined || product['kilates'] === null || typeof product['kilates'] === 'number') &&
-    typeof product['material'] === 'string' &&
-    typeof product['imagen'] === 'string' &&
-    typeof product['stock'] === 'number';
-};
-
 @Component({
   standalone: true,
   imports: [RouterLink],
@@ -101,16 +86,6 @@ export class Producto implements OnInit, AfterViewInit {
       }
 
       this.productId = id;
-      const navigationProduct: unknown = typeof history !== 'undefined'
-        ? history.state?.product
-        : undefined;
-      if (isProductoCliente(navigationProduct) && navigationProduct.id === id) {
-        this.setProduct(navigationProduct);
-      } else if (this.product?.id !== id) {
-        this.product = null;
-        this.selectedImage = '';
-        this.selectedOption = '';
-      }
       this.cargarProducto(id);
     });
   }
@@ -121,23 +96,24 @@ export class Producto implements OnInit, AfterViewInit {
 
   private cargarProducto(id: string): void {
     const request = ++this.productRequest;
-    if (this.product?.id !== id) {
-      this.product = null;
-      this.selectedImage = '';
-      this.selectedOption = '';
-    }
+    this.product = null;
+    this.selectedImage = '';
+    this.selectedOption = '';
     this.productError = '';
     this.api.productoCliente(id).subscribe({
       next: product => {
         if (request !== this.productRequest) return;
         if (product.id !== id) {
-          this.product = null;
-          this.selectedImage = '';
-          this.selectedOption = '';
           this.productError = 'Los datos recibidos no corresponden al producto seleccionado.';
           return;
         }
-        this.setProduct(product);
+        this.product = this.toProductData(product);
+        this.selectedImage = this.product.image;
+        this.selectedOption = this.product.options[0];
+        this.quantity = 1;
+        this.engraving = '';
+        this.addedToCart = false;
+        this.addMessage = '';
       },
       error: error => {
         if (request !== this.productRequest) return;
@@ -317,15 +293,5 @@ export class Producto implements OnInit, AfterViewInit {
       hasEngraving: false,
       stock: product.stock
     };
-  }
-
-  private setProduct(product: ProductoCliente): void {
-    this.product = this.toProductData(product);
-    this.selectedImage = this.product.image;
-    this.selectedOption = this.product.options[0];
-    this.quantity = 1;
-    this.engraving = '';
-    this.addedToCart = false;
-    this.addMessage = '';
   }
 }
