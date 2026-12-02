@@ -23,6 +23,20 @@ describe('ApiService', () => {
 
   afterEach(() => http.verify());
 
+  it('patches a product with only price and stock', () => {
+    let response: { mensaje: string } | undefined;
+    const cambios = { precio: 1800, stock: 5 };
+
+    api.actualizarProducto('17', cambios).subscribe(value => response = value);
+
+    const request = http.expectOne('/api/productos?id=17');
+    expect(request.request.method).toBe('PATCH');
+    expect(request.request.body).toEqual(cambios);
+    request.flush({ mensaje: 'Producto actualizado correctamente.' });
+
+    expect(response?.mensaje).toBe('Producto actualizado correctamente.');
+  });
+
   it('loads all orders, normalizes Java date arrays, and uses each order total', () => {
     let result: ResultadoVentasAdmin | undefined;
     api.ventas().subscribe(value => result = value);

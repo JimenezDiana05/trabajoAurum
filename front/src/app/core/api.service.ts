@@ -309,6 +309,12 @@ export class ApiService {
   crearProducto = (producto: NuevoProducto) =>
     this.http.post<{ mensaje: string }>(`${this.url}/productos`, producto);
 
+  actualizarProducto = (id: string, cambios: Pick<NuevoProducto, 'precio' | 'stock'>) =>
+    this.http.patch<{ mensaje: string }>(
+      `${this.url}/productos?id=${encodeURIComponent(id)}`,
+      cambios
+    );
+
   ventas = () => forkJoin({
     pedidos: this.consultaOpcional(
       this.http.get<Array<{

@@ -43,7 +43,7 @@ import {
             <label>Nombre del producto
               <input name="nombre" #nombre="ngModel" [(ngModel)]="nuevoProducto.nombre" required
                 pattern="[^0-9]+" maxlength="120">
-              @if (nombre.touched && (nombre.invalid || !nuevoProducto.nombre.trim())) {
+              @if (nombre.touched && (nombre.invalid || textoVacio(nuevoProducto.nombre))) {
                 <small class="field-error" role="alert">
                   @if (nombre.hasError('required')) { El nombre es obligatorio. }
                   @else if (nombre.hasError('pattern')) { El nombre no puede contener números. }
@@ -59,7 +59,10 @@ import {
               </select>
             </label>
             <label class="wide">Descripción
-              <textarea name="descripcion" [(ngModel)]="nuevoProducto.descripcion" required maxlength="1000" rows="3"></textarea>
+              <textarea name="descripcion" #descripcion="ngModel" [(ngModel)]="nuevoProducto.descripcion" required maxlength="1000" rows="3"></textarea>
+              @if (descripcion.touched && (descripcion.invalid || textoVacio(nuevoProducto.descripcion))) {
+                <small class="field-error" role="alert">La descripción es obligatoria.</small>
+              }
             </label>
             <label>Precio (MXN)
               <input name="precio" #precio="ngModel" type="number" [(ngModel)]="nuevoProducto.precio" min="0.01" step="0.01" required>
@@ -81,7 +84,7 @@ import {
             </label>
             <label>Material
               <input name="material" #material="ngModel" [(ngModel)]="nuevoProducto.material" required maxlength="80">
-              @if (material.touched && (material.invalid || !nuevoProducto.material.trim())) {
+              @if (material.touched && (material.invalid || textoVacio(nuevoProducto.material))) {
                 <small class="field-error" role="alert">El material es obligatorio.</small>
               }
             </label>
@@ -135,16 +138,49 @@ import {
       } @else {
         <div class="tbl-wrap"><table class="inventory-table">
           <tr><th>ID producto</th><th>Nombre</th><th>Categoría</th><th>Descripción</th>
-            <th>Precio <a (click)="ordenar('precio')">↕</a></th><th>Peso <a (click)="ordenar('peso')">↕</a></th><th>Material</th></tr>
+            <th>Precio <a (click)="ordenar('precio')">↕</a></th><th>Peso <a (click)="ordenar('peso')">↕</a></th>
+            <th>Material</th><th>Existencias</th><th>Acciones</th></tr>
           @for (p of lista(); track p.idProducto) {
             <tr><td class="id">{{p.idProducto}}</td>
               <td class="product-name"><img [src]="p.imagen" [alt]="p.nombre" width="44" height="44"><b>{{p.nombre}}</b></td>
               <td>{{p.categoria}}</td><td class="description">{{p.descripcion}}</td>
-              <td>{{p.precio | currency:'MXN':'symbol-narrow':'1.0-0'}}</td><td>{{p.peso}} g</td><td>{{p.material}}</td></tr>
+              <td>{{p.precio | currency:'MXN':'symbol-narrow':'1.0-0'}}</td><td>{{p.peso}} g</td>
+              <td>{{p.material}}</td><td>{{p.stock}}</td>
+              <td><button type="button" class="btn secondary" (click)="editar(p)"
+                [disabled]="guardandoEdicion()" [attr.aria-label]="'Editar precio y existencias de ' + p.nombre">Editar</button></td></tr>
+            @if (productoEditando() === p.idProducto) {
+              <tr class="edit-row"><td colspan="9">
+                <form #editForm="ngForm" class="edit-form" (ngSubmit)="guardarEdicion(p, editForm)">
+                  <label>Precio (MXN)
+                    <input name="precio" #precioEdicion="ngModel" type="number" [(ngModel)]="edicionProducto.precio"
+                      min="0.01" step="0.01" required>
+                    @if (precioEdicion.touched && precioEdicion.invalid) {
+                      <small class="field-error" role="alert">El precio debe ser mayor que cero.</small>
+                    }
+                  </label>
+                  <label>Existencias
+                    <input name="stock" #stockEdicion="ngModel" type="number" [(ngModel)]="edicionProducto.stock"
+                      min="0" step="1" required>
+                    @if (stockEdicion.touched && stockEdicion.invalid) {
+                      <small class="field-error" role="alert">Las existencias deben ser un número entero igual o mayor que cero.</small>
+                    }
+                  </label>
+                  <div class="edit-actions">
+                    <button type="button" class="btn secondary" (click)="cancelarEdicion()" [disabled]="guardandoEdicion()">Cancelar</button>
+                    <button type="submit" class="btn gold" [disabled]="guardandoEdicion()">
+                      {{guardandoEdicion() ? 'Guardando…' : 'Guardar cambios'}}
+                    </button>
+                  </div>
+                </form>
+              </td></tr>
+            }
           } @empty {
-            <tr><td class="empty-row" colspan="7">No hay productos para mostrar.</td></tr>
+            <tr><td class="empty-row" colspan="9">No hay productos para mostrar.</td></tr>
           }
         </table></div>
+      }
+      @if (mensajeEdicion()) {
+        <p class="form-message" [class.is-error]="mensajeEdicionEsError()" role="status">{{mensajeEdicion()}}</p>
       }
     </div>
   </div>`,
@@ -161,6 +197,11 @@ import {
     .field-error{color:#a42d26;font-size:12px}
     .form-grid textarea{resize:vertical}
     .form-grid .wide{grid-column:1/-1}
+    .edit-row td{padding:18px;background:var(--soft)}
+    .edit-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:18px}
+    .edit-form label{display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--ink)}
+    .edit-form input{box-sizing:border-box;width:100%;padding:12px;border:1px solid var(--line);border-radius:0;background:#fff;color:var(--ink);font:inherit}
+    .edit-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px}
     .form-actions{justify-content:flex-end;margin-top:22px}
     .form-message,.table-message{margin:16px 0;color:var(--gold)}
     .form-message.is-error,.table-message.is-error{color:#a42d26}
@@ -194,6 +235,8 @@ import {
       .section-heading h2{font-size:25px}
       .form-grid{grid-template-columns:1fr}
       .form-grid .wide{grid-column:auto}
+      .edit-form{grid-template-columns:1fr}
+      .edit-actions{grid-column:auto;flex-wrap:wrap}
       .inventory-toolbar,.toolbar-actions{align-items:stretch;flex-direction:column}
       .inventory-toolbar{padding:20px}
       .inventory-toolbar h2{font-size:25px}
@@ -209,15 +252,20 @@ export class InventoryComponent {
   readonly categoriasDisponibles = signal<CategoriaApi[]>([]);
   readonly formularioVisible = signal(false);
   readonly guardando = signal(false);
+  readonly guardandoEdicion = signal(false);
   readonly cargando = signal(true);
   readonly cargandoCategorias = signal(true);
   readonly errorCarga = signal('');
   readonly errorCategorias = signal('');
   readonly mensaje = signal('');
   readonly mensajeEsError = signal(false);
+  readonly productoEditando = signal<string | null>(null);
+  readonly mensajeEdicion = signal('');
+  readonly mensajeEdicionEsError = signal(false);
   q = signal('');
   sort = signal<{ k: 'precio' | 'peso' | null; dir: number }>({ k: null, dir: 1 });
   nuevoProducto: NuevoProducto = this.productoVacio();
+  edicionProducto: Pick<NuevoProducto, 'precio' | 'stock'> = { precio: 0, stock: 0 };
 
   totalPiezas = computed(() => this.productos().reduce((s, p) => s + p.stock, 0));
   bajos = computed(() => this.productos().filter(p => p.stock <= 3));
@@ -254,6 +302,10 @@ export class InventoryComponent {
     this.sort.set({ k, dir: s.k === k ? -s.dir : 1 });
   }
 
+  textoVacio(valor: unknown): boolean {
+    return typeof valor !== 'string' || !valor.trim();
+  }
+
   nuevo(): void {
     this.formularioVisible.update(visible => !visible);
     this.mensaje.set('');
@@ -261,30 +313,55 @@ export class InventoryComponent {
   }
 
   guardar(form: NgForm): void {
-    if (!this.nuevoProducto.nombre.trim()) {
+    const nombre = typeof this.nuevoProducto.nombre === 'string'
+      ? this.nuevoProducto.nombre.trim()
+      : '';
+    const descripcion = typeof this.nuevoProducto.descripcion === 'string'
+      ? this.nuevoProducto.descripcion.trim()
+      : '';
+    const material = typeof this.nuevoProducto.material === 'string'
+      ? this.nuevoProducto.material.trim()
+      : '';
+
+    if (!nombre) {
       form.controls['nombre']?.setErrors({ required: true });
     }
-    if (!this.nuevoProducto.material.trim()) {
+    if (!material) {
       form.controls['material']?.setErrors({ required: true });
     }
-    if (!form.valid || this.guardando()) {
+    if (!descripcion) {
+      form.controls['descripcion']?.setErrors({ required: true });
+    }
+
+    if (!Number.isInteger(this.nuevoProducto.id_categoria) || this.nuevoProducto.id_categoria <= 0) {
+      this.mensaje.set('Selecciona una categoría válida.');
+      this.mensajeEsError.set(true);
       form.control.markAllAsTouched();
       return;
     }
-    if (this.nuevoProducto.id_categoria <= 0) {
-      this.mensaje.set('Selecciona una categoría válida.');
-      this.mensajeEsError.set(true);
+    if (typeof this.nuevoProducto.precio !== 'number' || !Number.isFinite(this.nuevoProducto.precio)
+      || this.nuevoProducto.precio <= 0) {
+      form.controls['precio']?.setErrors({ min: true });
+      form.control.markAllAsTouched();
+      return;
+    }
+    if (typeof this.nuevoProducto.peso !== 'number' || !Number.isFinite(this.nuevoProducto.peso)
+      || this.nuevoProducto.peso <= 0) {
+      form.controls['peso']?.setErrors({ min: true });
+      form.control.markAllAsTouched();
       return;
     }
     if (!Number.isInteger(this.nuevoProducto.stock) || this.nuevoProducto.stock < 0) {
       this.mensaje.set('Las existencias deben ser un número entero igual o mayor que cero.');
       this.mensajeEsError.set(true);
+      form.control.markAllAsTouched();
+      return;
+    }
+    if (!form.valid || this.guardando()) {
+      form.control.markAllAsTouched();
       return;
     }
 
-    const nombre = this.nuevoProducto.nombre.trim();
-    const descripcion = this.nuevoProducto.descripcion.trim();
-    const material = this.nuevoProducto.material.trim();
     if (!nombre || !descripcion || !material) {
       this.mensaje.set('Completa el nombre, la descripción y el material del producto.');
       this.mensajeEsError.set(true);
@@ -298,7 +375,9 @@ export class InventoryComponent {
       nombre,
       descripcion,
       material,
-      imagen: this.nuevoProducto.imagen.trim()
+      imagen: typeof this.nuevoProducto.imagen === 'string'
+        ? this.nuevoProducto.imagen.trim()
+        : ''
     }).subscribe({
       next: response => {
         this.mensaje.set(response.mensaje);
@@ -312,6 +391,62 @@ export class InventoryComponent {
         this.mensaje.set(mensajeErrorApi(error, 'No se pudo crear el producto.'));
         this.mensajeEsError.set(true);
         this.guardando.set(false);
+      }
+    });
+  }
+
+  editar(producto: Producto): void {
+    if (this.guardandoEdicion()) return;
+    this.productoEditando.set(producto.idProducto);
+    this.edicionProducto = { precio: producto.precio, stock: producto.stock };
+    this.mensajeEdicion.set('');
+    this.mensajeEdicionEsError.set(false);
+  }
+
+  cancelarEdicion(): void {
+    if (this.guardandoEdicion()) return;
+    this.productoEditando.set(null);
+    this.mensajeEdicion.set('');
+    this.mensajeEdicionEsError.set(false);
+  }
+
+  guardarEdicion(producto: Producto, form: NgForm): void {
+    if (this.guardandoEdicion()) return;
+    const { precio, stock } = this.edicionProducto;
+
+    if (typeof precio !== 'number' || !Number.isFinite(precio) || precio <= 0) {
+      form.controls['precio']?.setErrors({ min: true });
+      this.mensajeEdicion.set('El precio debe ser un número mayor que cero.');
+      this.mensajeEdicionEsError.set(true);
+      form.control.markAllAsTouched();
+      return;
+    }
+    if (typeof stock !== 'number' || !Number.isInteger(stock) || stock < 0) {
+      form.controls['stock']?.setErrors({ min: true });
+      this.mensajeEdicion.set('Las existencias deben ser un número entero igual o mayor que cero.');
+      this.mensajeEdicionEsError.set(true);
+      form.control.markAllAsTouched();
+      return;
+    }
+    if (!form.valid) {
+      form.control.markAllAsTouched();
+      return;
+    }
+
+    this.guardandoEdicion.set(true);
+    this.mensajeEdicion.set('');
+    this.api.actualizarProducto(producto.idProducto, { precio, stock }).subscribe({
+      next: response => {
+        this.guardandoEdicion.set(false);
+        this.productoEditando.set(null);
+        this.mensajeEdicion.set(response.mensaje);
+        this.mensajeEdicionEsError.set(false);
+        this.cargarProductos();
+      },
+      error: error => {
+        this.guardandoEdicion.set(false);
+        this.mensajeEdicion.set(mensajeErrorApi(error, 'No se pudo actualizar el producto.'));
+        this.mensajeEdicionEsError.set(true);
       }
     });
   }

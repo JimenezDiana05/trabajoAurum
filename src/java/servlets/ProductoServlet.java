@@ -6,6 +6,7 @@
 
 package servlets;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dao.productoDAO;
 import modelo.producto;
@@ -89,7 +90,15 @@ public class ProductoServlet extends HttpServlet {
         configurarRespuesta(response);
 
         try {
-            producto p = mapper.readValue(request.getInputStream(), producto.class);
+            JsonNode cuerpo = mapper.readTree(request.getInputStream());
+            String errorExistencias = validarExistencias(cuerpo, true);
+            if (errorExistencias != null) {
+                response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                mapper.writeValue(response.getWriter(), Map.of("mensaje", errorExistencias));
+                return;
+            }
+
+            producto p = mapper.treeToValue(cuerpo, producto.class);
 
             String error = ValidarProducto.validar(p);
 
@@ -117,7 +126,7 @@ public class ProductoServlet extends HttpServlet {
         }
     }
 
-    // PATCH: modificar solamente los datos enviados
+    // PATCH: modificar solamente precio y existencias
     protected void doPatch(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
 
@@ -141,8 +150,23 @@ public class ProductoServlet extends HttpServlet {
                 return;
             }
 
+            JsonNode cuerpo = mapper.readTree(request.getInputStream());
+            String errorCamposEditables = validarCamposEditables(cuerpo);
+            if (errorCamposEditables != null) {
+                response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                mapper.writeValue(response.getWriter(), Map.of("mensaje", errorCamposEditables));
+                return;
+            }
+
+            String errorExistencias = validarExistencias(cuerpo, false);
+            if (errorExistencias != null) {
+                response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                mapper.writeValue(response.getWriter(), Map.of("mensaje", errorExistencias));
+                return;
+            }
+
             producto actualizado = mapper.readerForUpdating(existente)
-                    .readValue(request.getInputStream());
+                    .readValue(cuerpo);
 
             actualizado.setId_producto(id);
 
@@ -155,7 +179,7 @@ public class ProductoServlet extends HttpServlet {
                 return;
             }
 
-            if (dao.actualizar(actualizado)) {
+            if (dao.actualizarPrecioYStock(id, actualizado.getPrecio(), actualizado.getStock())) {
                 mapper.writeValue(response.getWriter(),
                         Map.of("mensaje", "Producto modificado parcialmente."));
             } else {
@@ -196,7 +220,15 @@ public class ProductoServlet extends HttpServlet {
                 return;
             }
 
-            producto p = mapper.readValue(request.getInputStream(), producto.class);
+            JsonNode cuerpo = mapper.readTree(request.getInputStream());
+            String errorExistencias = validarExistencias(cuerpo, true);
+            if (errorExistencias != null) {
+                response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                mapper.writeValue(response.getWriter(), Map.of("mensaje", errorExistencias));
+                return;
+            }
+
+            producto p = mapper.treeToValue(cuerpo, producto.class);
             p.setId_producto(id);
 
             String error = ValidarProducto.validar(p);
@@ -259,6 +291,42 @@ public class ProductoServlet extends HttpServlet {
         } else {
             super.service(request, response);
         }
+    }
+
+    static String validarExistencias(JsonNode cuerpo, boolean obligatorias) {
+        if (cuerpo == null || !cuerpo.isObject()) {
+            return "Los datos del producto son obligatorios.";
+        }
+
+        JsonNode stock = cuerpo.get("stock");
+        if (stock == null) {
+            return obligatorias ? "Las existencias son obligatorias." : null;
+        }
+        if (stock.isNull()) {
+            return "Las existencias son obligatorias.";
+        }
+        if (!stock.isIntegralNumber() || !stock.canConvertToInt()) {
+            return "Las existencias deben ser un número entero.";
+        }
+        if (stock.intValue() < 0) {
+            return "Las existencias no pueden ser negativas.";
+        }
+        return null;
+    }
+
+    static String validarCamposEditables(JsonNode cuerpo) {
+        if (cuerpo == null || !cuerpo.isObject() || cuerpo.isEmpty()) {
+            return "Debes enviar el precio o las existencias que deseas modificar.";
+        }
+
+        var campos = cuerpo.fieldNames();
+        while (campos.hasNext()) {
+            String campo = campos.next();
+            if (!"precio".equals(campo) && !"stock".equals(campo)) {
+                return "Solo se permite modificar el precio y las existencias.";
+            }
+        }
+        return null;
     }
 }
 

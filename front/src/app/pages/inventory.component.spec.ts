@@ -9,8 +9,10 @@ describe('InventoryComponent', () => {
   let fixture: ComponentFixture<InventoryComponent>;
   let componente: InventoryComponent;
   let productoGuardado: NuevoProducto | undefined;
+  let productoActualizado: { id: string; cambios: { precio: number; stock: number } } | undefined;
   let productosApi: Producto[];
   let errorCrearProducto: unknown;
+  let errorActualizarProducto: unknown;
 
   const categorias: CategoriaApi[] = [
     { id_categoria: 1, nombre: 'Anillos', descripcion: '' },
@@ -21,8 +23,10 @@ describe('InventoryComponent', () => {
 
   beforeEach(async () => {
     productoGuardado = undefined;
+    productoActualizado = undefined;
     productosApi = [];
     errorCrearProducto = undefined;
+    errorActualizarProducto = undefined;
     await TestBed.configureTestingModule({
       imports: [InventoryComponent],
       providers: [{
@@ -35,6 +39,14 @@ describe('InventoryComponent', () => {
             return errorCrearProducto
               ? throwError(() => errorCrearProducto)
               : of({ mensaje: 'Producto registrado correctamente.' });
+          },
+          actualizarProducto: (id: string, cambios: { precio: number; stock: number }) => {
+            productoActualizado = { id, cambios };
+            if (errorActualizarProducto) return throwError(() => errorActualizarProducto);
+            productosApi = productosApi.map(producto => producto.idProducto === id
+              ? { ...producto, ...cambios }
+              : producto);
+            return of({ mensaje: 'Producto actualizado correctamente.' });
           }
         }
       }]
@@ -84,6 +96,77 @@ describe('InventoryComponent', () => {
     expect(componente.productos()).toEqual(productosApi);
   });
 
+  it('displays stock and updates only a product price and stock', async () => {
+    const producto: Producto = {
+      idProducto: '17',
+      nombre: 'Anillo de plata',
+      categoria: 'Anillos',
+      descripcion: 'Anillo de plata esterlina',
+      precio: 1250,
+      peso: 4.5,
+      material: 'Plata',
+      stock: 3
+    };
+    productosApi = [producto];
+    componente.cargarProductos();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.textContent).toContain('Existencias');
+    expect(fixture.nativeElement.textContent).toContain('3');
+
+    componente.editar(producto);
+    componente.edicionProducto = { precio: 1800, stock: 5 };
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const editForm = fixture.debugElement.query(By.directive(NgForm)).injector.get(NgForm);
+    componente.guardarEdicion(producto, editForm);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(productoActualizado).toEqual({
+      id: '17',
+      cambios: { precio: 1800, stock: 5 }
+    });
+    expect(componente.productos()[0]).toEqual({
+      ...producto,
+      precio: 1800,
+      stock: 5
+    });
+    expect(componente.productoEditando()).toBeNull();
+    expect(componente.mensajeEdicion()).toBe('Producto actualizado correctamente.');
+  });
+
+  it('does not send null price or stock when editing', async () => {
+    const producto: Producto = {
+      idProducto: '17',
+      nombre: 'Anillo de plata',
+      categoria: 'Anillos',
+      descripcion: 'Anillo de plata esterlina',
+      precio: 1250,
+      peso: 4.5,
+      material: 'Plata',
+      stock: 3
+    };
+    productosApi = [producto];
+    componente.cargarProductos();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    componente.editar(producto);
+    Object.assign(componente.edicionProducto, { precio: null, stock: null });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const editForm = fixture.debugElement.query(By.directive(NgForm)).injector.get(NgForm);
+    componente.guardarEdicion(producto, editForm);
+
+    expect(productoActualizado).toBeUndefined();
+    expect(componente.guardandoEdicion()).toBe(false);
+    expect(componente.mensajeEdicionEsError()).toBe(true);
+  });
+
   it('offers the four catalog categories in the selector', () => {
     componente.formularioVisible.set(true);
     fixture.detectChanges();
@@ -121,6 +204,31 @@ describe('InventoryComponent', () => {
 
     componente.guardar(form);
 
+    expect(productoGuardado).toBeUndefined();
+  });
+
+  it('rejects null required product fields without throwing', async () => {
+    componente.formularioVisible.set(true);
+    componente.nuevoProducto = {
+      id_categoria: 1,
+      nombre: 'Anillo de plata',
+      descripcion: 'Anillo de plata esterlina',
+      precio: 1250,
+      peso: 4.5,
+      material: 'Plata',
+      kilates: null,
+      stock: 3,
+      imagen: ''
+    };
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    Object.assign(componente.nuevoProducto, { nombre: null, stock: null });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const form = fixture.debugElement.query(By.directive(NgForm)).injector.get(NgForm);
+    expect(() => componente.guardar(form)).not.toThrow();
     expect(productoGuardado).toBeUndefined();
   });
 

@@ -104,6 +104,23 @@ public class productoDAO {
         }
     }
 
+    public boolean actualizarPrecioYStock(int id, BigDecimal precio, int stock) {
+        String sql = "UPDATE producto SET precio = ?, stock = ? WHERE id_producto = ?";
+
+        try (Connection con = conexion.conectar()) {
+            if (con == null) return false;
+            try (PreparedStatement ps = con.prepareStatement(sql)) {
+                ps.setBigDecimal(1, precio);
+                ps.setInt(2, stock);
+                ps.setInt(3, id);
+                return ps.executeUpdate() > 0;
+            }
+        } catch (SQLException e) {
+            System.out.println("Error al actualizar precio y existencias del producto: " + e.getMessage());
+            return false;
+        }
+    }
+
     // ELIMINAR un registro por su ID.
     public boolean eliminar(int id) {
         String sql = "DELETE FROM producto WHERE id_producto = ?";

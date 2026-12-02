@@ -40,6 +40,29 @@ class ValidarProductoTest {
     }
 
     @Test
+    void rejectsNullRequiredProductFields() {
+        producto producto = productoValido();
+        producto.setNombre(null);
+        assertEquals("El nombre del producto es obligatorio.", ValidarProducto.validar(producto));
+
+        producto = productoValido();
+        producto.setDescripcion(null);
+        assertEquals("La descripción del producto es obligatoria.", ValidarProducto.validar(producto));
+
+        producto = productoValido();
+        producto.setPrecio(null);
+        assertEquals("El precio debe ser mayor que cero.", ValidarProducto.validar(producto));
+
+        producto = productoValido();
+        producto.setPeso(null);
+        assertEquals("El peso debe ser mayor que cero.", ValidarProducto.validar(producto));
+
+        producto = productoValido();
+        producto.setMaterial(null);
+        assertEquals("El material es obligatorio.", ValidarProducto.validar(producto));
+    }
+
+    @Test
     void requiresMaterialAndNonNegativeStock() {
         producto producto = productoValido();
         producto.setMaterial("  ");
