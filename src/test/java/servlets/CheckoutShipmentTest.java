@@ -36,8 +36,8 @@ class CheckoutShipmentTest {
                 assertEquals(41, result.getInt("id_pedido"));
                 assertEquals(12, result.getInt("id_direccion"));
                 assertNull(result.getTimestamp("fecha_envio"));
-                assertNull(result.getString("empresa"));
-                assertNull(result.getString("num_pedido"));
+                assertEquals("Aurum Express", result.getString("empresa"));
+                assertEquals("AURUM-41", result.getString("num_pedido"));
                 assertNull(result.getTimestamp("fecha_entrega"));
                 assertEquals("PROCESANDO", result.getString("estado"));
             }

@@ -175,6 +175,7 @@ describe('ApiService', () => {
       imagen: null,
       stock: 3
     });
+
     http.expectOne('/api/categorias').flush([{
       id_categoria: 2,
       nombre: 'Anillos',
@@ -215,6 +216,29 @@ describe('ApiService', () => {
     expect(products).toEqual([
       expect.objectContaining({ id: '9', kilates: 18 })
     ]);
+  });
+
+  it('loads customer contact details by ID for shipment details', () => {
+    let customer: { id_cliente: number; nombre: string; telefono: string } | undefined;
+    api.cliente(21).subscribe(result => customer = result);
+
+    const request = http.expectOne('/api/clientes?id=21');
+    expect(request.request.method).toBe('GET');
+    expect(request.request.withCredentials).toBe(true);
+    request.flush({
+      id_cliente: 21,
+      nombre: 'Diana',
+      apellido_paterno: 'Jiménez',
+      apellido_materno: 'López',
+      telefono: '5512345678',
+      correo: 'diana@example.test'
+    });
+
+    expect(customer).toEqual(expect.objectContaining({
+      id_cliente: 21,
+      nombre: 'Diana',
+      telefono: '5512345678'
+    }));
   });
 
   it('posts the product payload to the registered product endpoint', () => {
@@ -356,6 +380,8 @@ describe('ApiService', () => {
 
     expect(result?.envios).toHaveLength(1);
     expect(result?.envios[0].idPedido).toBe('12');
+    expect(result?.envios[0].guia).toBe('AURUM-12');
+    expect(result?.envios[0].paqueteria).toBe('Aurum Express');
     expect(result?.advertencias).toContain(
       'No se pudieron consultar los nombres de los productos. Servicio temporalmente no disponible.'
     );

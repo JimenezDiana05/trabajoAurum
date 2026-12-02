@@ -70,6 +70,14 @@ describe('ShipmentsComponent', () => {
             ciudad: 'Ciudad',
             estado: 'Estado',
             referencias: ''
+          }),
+          cliente: () => of({
+            id_cliente: 21,
+            nombre: 'Diana',
+            apellido_paterno: 'Jiménez',
+            apellido_materno: 'López',
+            telefono: '5512345678',
+            correo: 'diana@example.test'
           })
         }
       }]
@@ -179,6 +187,8 @@ describe('ShipmentsComponent', () => {
       expect(details.textContent).toContain('en transito');
       expect(details.textContent).toContain('GUIA-32');
       expect(details.textContent).toContain('Aurum Express');
+      expect(details.textContent).toContain('Diana Jiménez López');
+      expect(details.textContent).toContain('5512345678');
       expect(details.textContent).toContain('Calle 1, Centro, 12345, Ciudad, Estado');
       expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
 

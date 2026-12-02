@@ -189,10 +189,12 @@ public class CheckoutServlet extends HttpServlet {
             throws SQLException {
         String sql = "INSERT INTO envio "
                 + "(id_pedido, id_direccion, fecha_envio, empresa, num_pedido, fecha_entrega) "
-                + "VALUES (?, ?, NULL, NULL, NULL, NULL)";
+                + "VALUES (?, ?, NULL, ?, ?, NULL)";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, orderId);
             statement.setInt(2, addressId);
+            statement.setString(3, "Aurum Express");
+            statement.setString(4, "AURUM-" + orderId);
             statement.executeUpdate();
         }
     }

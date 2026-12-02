@@ -1,6 +1,6 @@
 import { ChangeDetectorRef, Component, inject, signal, computed } from '@angular/core';
 import { DatePipe, DOCUMENT } from '@angular/common';
-import { ApiService, DireccionApi, Envio, EstadoEnvio, mensajeErrorApi } from '../core/api.service';
+import { ApiService, ClienteApi, DireccionApi, Envio, EstadoEnvio, mensajeErrorApi } from '../core/api.service';
 
 @Component({
   selector: 'app-shipments', standalone: true, imports: [DatePipe],
@@ -84,12 +84,16 @@ import { ApiService, DireccionApi, Envio, EstadoEnvio, mensajeErrorApi } from '.
           <button class="btn" type="button" (click)="cerrarDetalles()">Cerrar</button>
         </div>
         @if (cargandoDetalle()) {
-          <p role="status">Cargando dirección del cliente…</p>
+          <p role="status">Cargando datos del cliente y dirección…</p>
         }
         @if (errorDetalle()) {
           <p class="detail-error" role="alert">{{errorDetalle()}}</p>
         }
         <div class="detail-grid">
+          @if (clienteDetalle(); as cliente) {
+            <div><small>Cliente</small><strong>{{nombreCliente(cliente)}}</strong></div>
+            <div><small>Teléfono</small><strong>{{cliente.telefono || 'No registrado'}}</strong></div>
+          }
           <div><small>Estado del envío</small><strong>{{label(envio.estado)}}</strong></div>
           <div><small>ID del envío</small><strong>{{envio.tieneEnvio ? envio.idEnvio : 'Pendiente'}}</strong></div>
           <div><small>Paquetería</small><strong>{{envio.paqueteria}}</strong></div>
@@ -186,6 +190,7 @@ export class ShipmentsComponent {
   errorEstado = signal('');
   detalleSeleccionado = signal<Envio | null>(null);
   direccionDetalle = signal<DireccionApi | null>(null);
+  clienteDetalle = signal<ClienteApi | null>(null);
   cargandoDetalle = signal(false);
   errorDetalle = signal('');
   pasos: { k: EstadoEnvio; l: string }[] = [{ k: 'PEDIDO_CONFIRMADO', l: 'Pedido confirmado' }, { k: 'PROCESANDO', l: 'En bodega' },
@@ -195,6 +200,8 @@ export class ShipmentsComponent {
   lista = computed(() => this.tab() === 'transito' ? this.transito() : this.entregados());
   idx = (s: EstadoEnvio) => this.pasos.findIndex(p => p.k === s);
   label = (s: EstadoEnvio) => s.replaceAll('_', ' ').toLowerCase();
+  nombreCliente = (cliente: ClienteApi) =>
+    [cliente.nombre, cliente.apellido_paterno, cliente.apellido_materno].filter(Boolean).join(' ');
 
   constructor() {
     this.cargarEnvios();
@@ -292,6 +299,7 @@ export class ShipmentsComponent {
   verDetalles(envio: Envio): void {
     this.detalleSeleccionado.set(envio);
     this.direccionDetalle.set(null);
+    this.clienteDetalle.set(null);
     this.errorDetalle.set('');
     this.cargandoDetalle.set(true);
     this.changeDetector.detectChanges();
@@ -299,10 +307,23 @@ export class ShipmentsComponent {
       ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     this.api.direccion(Number(envio.idDireccion)).subscribe({
       next: direccion => {
+        if (this.detalleSeleccionado()?.idEnvio !== envio.idEnvio) return;
         this.direccionDetalle.set(direccion);
-        this.cargandoDetalle.set(false);
+        this.api.cliente(direccion.id_cliente).subscribe({
+          next: cliente => {
+            if (this.detalleSeleccionado()?.idEnvio !== envio.idEnvio) return;
+            this.clienteDetalle.set(cliente);
+            this.cargandoDetalle.set(false);
+          },
+          error: error => {
+            if (this.detalleSeleccionado()?.idEnvio !== envio.idEnvio) return;
+            this.errorDetalle.set(mensajeErrorApi(error, 'No se pudieron cargar los datos del cliente.'));
+            this.cargandoDetalle.set(false);
+          }
+        });
       },
       error: error => {
+        if (this.detalleSeleccionado()?.idEnvio !== envio.idEnvio) return;
         this.errorDetalle.set(mensajeErrorApi(error, 'No se pudo cargar la dirección del cliente.'));
         this.cargandoDetalle.set(false);
       }
@@ -312,6 +333,7 @@ export class ShipmentsComponent {
   cerrarDetalles(): void {
     this.detalleSeleccionado.set(null);
     this.direccionDetalle.set(null);
+    this.clienteDetalle.set(null);
     this.errorDetalle.set('');
   }
 }

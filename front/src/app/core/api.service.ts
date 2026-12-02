@@ -511,10 +511,10 @@ export class ApiService {
             idPedido: String(envio.id_pedido),
             tieneEnvio: true,
             idDireccion: String(envio.id_direccion),
-            paqueteria: envio.empresa ?? 'Sin paquetería',
+            paqueteria: envio.empresa?.trim() || 'Aurum Express',
             producto: resumenPedido(envio.id_pedido),
             ciudad: `Dirección ${envio.id_direccion}`,
-            guia: envio.num_pedido ?? 'Pendiente',
+            guia: envio.num_pedido?.trim() || `AURUM-${envio.id_pedido}`,
             fechaEnvio: envio.fecha_envio,
             fechaEntrega: envio.fecha_entrega,
             estado
@@ -580,6 +580,12 @@ export class ApiService {
   direccion = (id: number) =>
     this.http.get<DireccionApi>(
       `${this.url}/direcciones?id=${encodeURIComponent(id)}`,
+      { withCredentials: true }
+    );
+
+  cliente = (id: number) =>
+    this.http.get<ClienteApi>(
+      `${this.url}/clientes?id=${encodeURIComponent(id)}`,
       { withCredentials: true }
     );
 

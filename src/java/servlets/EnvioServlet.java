@@ -70,6 +70,12 @@ public class EnvioServlet extends HttpServlet {
             default:
                 return false;
         }
+        if (envio.getEmpresa() == null || envio.getEmpresa().isBlank()) {
+            envio.setEmpresa("Aurum Express");
+        }
+        if (envio.getNum_pedido() == null || envio.getNum_pedido().isBlank()) {
+            envio.setNum_pedido("AURUM-" + envio.getId_pedido());
+        }
         return true;
     }
 
