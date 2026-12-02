@@ -64,11 +64,11 @@ describe('InventoryComponent', () => {
       id_categoria: 1,
       nombre: 'Anillo de plata',
       descripcion: 'Anillo de plata esterlina',
-      precio: 1250,
-      peso: 4.5,
+      precio: 200.01,
+      peso: 0.1,
       material: 'Plata',
       kilates: null,
-      stock: 3,
+      stock: 1,
       imagen: ''
     };
     productosApi = [{
@@ -183,13 +183,13 @@ describe('InventoryComponent', () => {
     expect(options).toContain('Dijes');
   });
 
-  it('does not send a product with a non-positive price', async () => {
+  it('does not send a product priced at 200 or less', async () => {
     componente.formularioVisible.set(true);
     componente.nuevoProducto = {
       id_categoria: 1,
       nombre: 'Anillo de plata',
       descripcion: 'Anillo de plata esterlina',
-      precio: 0,
+      precio: 200,
       peso: 4.5,
       material: 'Plata',
       kilates: null,
@@ -205,6 +205,8 @@ describe('InventoryComponent', () => {
     componente.guardar(form);
 
     expect(productoGuardado).toBeUndefined();
+    expect(form.controls['precio'].hasError('min')).toBe(true);
+    expect(componente.mensaje()).toBe('El precio debe ser mayor a 200.');
   });
 
   it('rejects null required product fields without throwing', async () => {
@@ -230,6 +232,7 @@ describe('InventoryComponent', () => {
     const form = fixture.debugElement.query(By.directive(NgForm)).injector.get(NgForm);
     expect(() => componente.guardar(form)).not.toThrow();
     expect(productoGuardado).toBeUndefined();
+    expect(componente.mensaje()).toBe('Las existencias deben ser un número entero mayor que cero.');
   });
 
   it('rejects product names that contain digits and shows the field error', async () => {
@@ -283,6 +286,29 @@ describe('InventoryComponent', () => {
     expect(productoGuardado).toBeUndefined();
     expect(fixture.nativeElement.textContent).toContain('El peso debe ser mayor que cero.');
     expect(fixture.nativeElement.textContent).toContain('El material es obligatorio.');
+  });
+
+  it('does not create a product with zero stock', async () => {
+    componente.formularioVisible.set(true);
+    componente.nuevoProducto = {
+      id_categoria: 1,
+      nombre: 'Anillo de plata',
+      descripcion: 'Anillo de plata esterlina',
+      precio: 250,
+      peso: 4.5,
+      material: 'Plata',
+      kilates: null,
+      stock: 0,
+      imagen: ''
+    };
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const form = fixture.debugElement.query(By.directive(NgForm)).injector.get(NgForm);
+    componente.guardar(form);
+
+    expect(productoGuardado).toBeUndefined();
+    expect(componente.mensaje()).toBe('Las existencias deben ser un número entero mayor que cero.');
   });
 
   it('does not send a product with fractional stock', async () => {

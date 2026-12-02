@@ -63,6 +63,35 @@ class ValidarProductoTest {
     }
 
     @Test
+    void requiresCreatePriceAboveTwoHundredAndPositiveStock() {
+        producto producto = productoValido();
+        producto.setPrecio(new BigDecimal("200.00"));
+        assertEquals(
+                "El precio debe ser mayor a 200.",
+                ValidarProducto.validarNuevoProducto(producto)
+        );
+
+        producto = productoValido();
+        producto.setPrecio(new BigDecimal("200.01"));
+        producto.setPeso(BigDecimal.ZERO);
+        assertEquals(
+                "El peso debe ser mayor que cero.",
+                ValidarProducto.validarNuevoProducto(producto)
+        );
+
+        producto = productoValido();
+        producto.setPrecio(new BigDecimal("200.01"));
+        producto.setStock(0);
+        assertEquals(
+                "Las existencias deben ser mayores que cero.",
+                ValidarProducto.validarNuevoProducto(producto)
+        );
+
+        producto.setStock(1);
+        assertNull(ValidarProducto.validarNuevoProducto(producto));
+    }
+
+    @Test
     void requiresMaterialAndNonNegativeStock() {
         producto producto = productoValido();
         producto.setMaterial("  ");

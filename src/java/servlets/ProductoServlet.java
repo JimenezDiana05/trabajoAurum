@@ -100,7 +100,7 @@ public class ProductoServlet extends HttpServlet {
 
             producto p = mapper.treeToValue(cuerpo, producto.class);
 
-            String error = ValidarProducto.validar(p);
+            String error = ValidarProducto.validarNuevoProducto(p);
 
             if (error != null) {
                 response.setStatus(HttpServletResponse.SC_BAD_REQUEST);

@@ -65,20 +65,22 @@ import {
               }
             </label>
             <label>Precio (MXN)
-              <input name="precio" #precio="ngModel" type="number" [(ngModel)]="nuevoProducto.precio" min="0.01" step="0.01" required>
+              <input name="precio" #precio="ngModel" type="number" [(ngModel)]="nuevoProducto.precio" min="200.01" step="0.01" required>
               @if (precio.touched && precio.invalid) {
                 <small class="field-error" role="alert">
                   @if (precio.hasError('required')) { El precio es obligatorio. }
-                  @else { El precio debe ser mayor que cero. }
+                  @else if (precio.hasError('min')) { El precio debe ser mayor a 200. }
+                  @else { El precio debe tener máximo dos decimales. }
                 </small>
               }
             </label>
             <label>Peso (g)
-              <input name="peso" #peso="ngModel" type="number" [(ngModel)]="nuevoProducto.peso" min="0.01" step="0.001" required>
+              <input name="peso" #peso="ngModel" type="number" [(ngModel)]="nuevoProducto.peso" min="0.001" step="0.001" required>
               @if (peso.touched && peso.invalid) {
                 <small class="field-error" role="alert">
                   @if (peso.hasError('required')) { El peso es obligatorio. }
-                  @else { El peso debe ser mayor que cero. }
+                  @else if (peso.hasError('min')) { El peso debe ser mayor que cero. }
+                  @else { El peso debe tener máximo tres decimales. }
                 </small>
               }
             </label>
@@ -92,11 +94,11 @@ import {
               <input name="kilates" type="number" [(ngModel)]="nuevoProducto.kilates" min="0" step="0.01">
             </label>
             <label>Existencias
-              <input name="stock" #stock="ngModel" type="number" [(ngModel)]="nuevoProducto.stock" min="0" step="1" required>
+              <input name="stock" #stock="ngModel" type="number" [(ngModel)]="nuevoProducto.stock" min="1" step="1" required>
               @if (stock.touched && stock.invalid) {
                 <small class="field-error" role="alert">
                   @if (stock.hasError('required')) { Las existencias son obligatorias. }
-                  @else if (stock.hasError('min')) { Las existencias no pueden ser negativas. }
+                  @else if (stock.hasError('min')) { Las existencias deben ser mayores que cero. }
                   @else { Las existencias deben ser un número entero. }
                 </small>
               }
@@ -313,6 +315,8 @@ export class InventoryComponent {
   }
 
   guardar(form: NgForm): void {
+    if (this.guardando()) return;
+
     const nombre = typeof this.nuevoProducto.nombre === 'string'
       ? this.nuevoProducto.nombre.trim()
       : '';
@@ -340,19 +344,24 @@ export class InventoryComponent {
       return;
     }
     if (typeof this.nuevoProducto.precio !== 'number' || !Number.isFinite(this.nuevoProducto.precio)
-      || this.nuevoProducto.precio <= 0) {
+      || this.nuevoProducto.precio <= 200) {
       form.controls['precio']?.setErrors({ min: true });
+      this.mensaje.set('El precio debe ser mayor a 200.');
+      this.mensajeEsError.set(true);
       form.control.markAllAsTouched();
       return;
     }
     if (typeof this.nuevoProducto.peso !== 'number' || !Number.isFinite(this.nuevoProducto.peso)
       || this.nuevoProducto.peso <= 0) {
       form.controls['peso']?.setErrors({ min: true });
+      this.mensaje.set('El peso debe ser mayor que cero.');
+      this.mensajeEsError.set(true);
       form.control.markAllAsTouched();
       return;
     }
-    if (!Number.isInteger(this.nuevoProducto.stock) || this.nuevoProducto.stock < 0) {
-      this.mensaje.set('Las existencias deben ser un número entero igual o mayor que cero.');
+    if (!Number.isInteger(this.nuevoProducto.stock) || this.nuevoProducto.stock < 1) {
+      form.controls['stock']?.setErrors({ min: true });
+      this.mensaje.set('Las existencias deben ser un número entero mayor que cero.');
       this.mensajeEsError.set(true);
       form.control.markAllAsTouched();
       return;

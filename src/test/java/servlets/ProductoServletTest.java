@@ -39,9 +39,8 @@ class ProductoServletTest {
     }
 
     @Test
-    void allowsZeroStockAndMissingStockInPartialUpdates() throws Exception {
-        assertNull(ProductoServlet.validarExistencias(mapper.readTree("{\"stock\":0}"), true));
-        assertNull(ProductoServlet.validarExistencias(mapper.readTree("{}"), false));
+    void allowsMissingStockInPartialUpdates() throws Exception {
+        assertNull(ProductoServlet.validarExistencias(mapper.readTree("{\"precio\":250}"), false));
     }
 
     @Test
